@@ -2,6 +2,7 @@
 
 - Keep the experience as a single illustrated grid with inline interactive demos. Cut taglines, helper text, and secondary labels.
 - Preserve the light paper, blue schematics, serif titles, and restrained monospace controls.
+- Keep each illustration specific to its everyday subject. Every entry needs a worked lesson and annotated primary references in `dist/lessons.js`; keep the explanation consistent with the actual controls and computation.
 - Every catalogue entry must have a working registry factory. Inputs must actually change the computation or visible result.
 - Explain the exact model and limitations in “How it works”. Distinguish implemented algorithms, synthetic data, and illustrations from production neural models.
 - Keep the app self-contained and browser-local. Do not introduce a model service, analytics, camera/microphone capture, or hosted deployment without a user request.

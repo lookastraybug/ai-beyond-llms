@@ -25,7 +25,7 @@ The deployable application is entirely inside `dist/`. Its native JavaScript mod
 
 A single page contains 36 everyday entry points, each with a playable demonstration. Selecting a tile opens its demo immediately beneath that grid row. Changing controls computes a new output. Close or Escape returns focus to the tile; browser Back and Forward work. Choices survive closing and reopening during the current page session. Reloading resets them. A URL fragment, such as `#handwriting`, opens an exhibit directly.
 
-The overview preserves the accepted Making Software–inspired direction: a light paper surface, original blue schematic drawings, serif titles, quiet rules, and six, four, or two columns. There are no promotional sections, taglines, filters, or category labels. An optional “How it works” disclosure explains the exact model, its limits, and a primary reference.
+The overview preserves the accepted Making Software–inspired direction: a light paper surface, original blue schematic drawings, serif titles, quiet rules, and six, four, or two columns. There are no promotional sections, taglines, filters, or category labels. Each illustration depicts its everyday subject with original blue linework. An opened exhibit presents its premise, controls, and live evidence together. Three disclosures provide a concrete walkthrough, the exact method and its limits, and annotated primary sources. Related examples link directly to one another. Source-code links point to this private repository.
 
 These are **36 examples, not 36 mutually exclusive kinds of AI**. They cover recognition, recommendation, clustering, acoustic matching, prediction, anomaly detection, search, constraints, reinforcement learning, and non-language image generation. Symbolic methods and learned methods both belong in the collection; ordinary signal processing and authored illustrations are explicitly identified where used.
 
@@ -34,7 +34,8 @@ These are **36 examples, not 36 mutually exclusive kinds of AI**. They cover rec
 | File | Responsibility |
 | --- | --- |
 | `dist/app.js` | Grid, inline panel, focus, browser history, and session state |
-| `dist/catalogue.js` | Current titles, example context, and reference links |
+| `dist/catalogue.js` | Current titles, example context, and actual implemented methods |
+| `dist/lessons.js` | 36 worked examples, comparisons, implementation paths, and annotated primary references |
 | `dist/figures.js` | Original schematic grid drawings |
 | `dist/core.js` | Accessible controls and DOM updates that preserve active inputs |
 | `dist/models.js` | Search, classification, regression, reinforcement learning, and signal primitives |
@@ -47,7 +48,7 @@ These are **36 examples, not 36 mutually exclusive kinds of AI**. They cover rec
 | `dist/assets/asset-notes.md` | Audio provenance |
 | `tests/models.test.mjs` | Algorithm invariants and catalogue coverage |
 
-To add an exhibit, add its catalogue entry and registry factory, implement the interaction with a `Demo`, and describe the actual computation in its `about` metadata. Register cleanup callbacks for audio or any future background activity. Keep pure model logic independently testable.
+To add an exhibit, add its catalogue entry and registry factory, implement the interaction with a `Demo`, and describe the actual computation in its `about` metadata. Add its illustration and a `lessons.js` entry with three concrete steps, a takeaway, a related exhibit, annotated primary references, and the implementation path. References belong in `lessons.js`; their descriptions must distinguish the local model from a broader application. Register cleanup callbacks for audio or any future background activity. Keep pure model logic independently testable.
 
 ## Teaching scope
 
@@ -76,6 +77,20 @@ The first implemented version was checked on 15 November 2026:
 Browser testing exposed a repeated-control focus issue and excessive noise sensitivity in the sound classifier; both were corrected. Teaching effectiveness has **not** been established by these functional checks.
 
 The next useful evaluation is a short session with someone who knows ChatGPT but is not technical: ask them to explore three exhibits, describe how the approaches differ, and suggest one everyday use for each. Observe whether the examples make sense before opening the explanation.
+
+## Polish review — 15 November 2026
+
+The review found three main weaknesses: reused abstract illustrations made different examples look alike; results often lacked visible evidence; and broad references did not explain their relationship to the local model.
+
+- Replaced the catalogue artwork with 36 distinct subject-specific SVG drawings. Kept the paper surface, blue schematics, serif titles, and single grid.
+- Reworked the inline panels with a clear title and premise, grouped controls, a dedicated result surface, and expandable reading. The 36 examples now have 108 concrete walkthrough steps, takeaways, related examples, and 37 annotated citations across 27 primary references.
+- Added live feature comparisons for recommendations and visual matching, photo-cluster connections, competing digit templates with mismatch pixels, word-count evidence, image-quality score contributions, repair probabilities, and denoising stages. Charts now show numerical axes, and forecast charts mark the selected time.
+- Corrected catalogue descriptions that implied unimplemented features or production neural models. Removed the old unannotated reference list. The actual computation and limitations remain explicit in every exhibit.
+- Fixed a mismatch between the tracking wall and the detection interval. Failed audio downloads now clear their cached failure, allowing reopening to retry.
+- Browser checks opened all 36 exhibits at 1440, 768, 500, 390, and 320 px, with no page or panel overflow or runtime errors. Controls changed rendered state in all 31 demos with input parameters. Separate checks covered recommendation updates, digit candidates, fully hidden repairs, related-example navigation, browser Back, preserved state, and close/Escape focus. Additional checks verified music, pantry and puzzle controls, denoising stages, all eight repair candidates, audio stop/close cleanup, and a failed-download retry.
+- Sixteen automated tests cover the existing algorithms and new evidence integrity: hidden original pixels cannot leak into repair probabilities, and displayed probabilities and distances are valid.
+
+This verifies the implementation and presentation. It does not establish whether a nontechnical reader learns the distinctions; the user study described above remains the next evaluation.
 
 ## Design history
 
