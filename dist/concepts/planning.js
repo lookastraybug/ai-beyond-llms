@@ -1,4 +1,4 @@
-// Names, accessible definitions, and limits; live diagrams are in mechanisms/.
+// Names, accessible definitions, and limits; guided visuals are in walkthroughs/.
 export const concepts = {
   "faster-route": {
     "name": "Heuristic search",

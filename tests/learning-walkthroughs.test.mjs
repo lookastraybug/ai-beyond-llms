@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mechanisms,learningTrace} from '../dist/mechanisms/learning.js';
+import {walkthroughs} from '../dist/walkthroughs/learning.js';
+import {learningTrace} from '../dist/walkthroughs/learning-trace.js';
 import {digitPatterns,shapePatterns,diffusionSequence,softmax,distance} from '../dist/models.js';
 import {downsample} from '../dist/demos/generative.js';
 
@@ -15,15 +16,20 @@ const states={
  recycling:{object:'1',policy:'B',contamination:60},
  'restore-photo':{kind:'4',damage:8,choice:1},
  'image-noise':{seed:6,step:17},
- upscale:{low:downsample(shapePatterns()[0])}
+ upscale:{low:downsample(shapePatterns()[0]),kind:'0',reveal:false,hasOriginal:true}
 };
 
-test('Every learning mechanism renders measured data from its current input',()=>{
- assert.equal(Object.keys(mechanisms).length,11);
+test('Every learning walkthrough gives four focused stages from its current input',()=>{
+ assert.equal(Object.keys(walkthroughs).length,11);
  for(const [id,state] of Object.entries(states)){
-  const markup=mechanisms[id]({state});
-  assert.match(markup,/mech-learning/);
-  assert.doesNotMatch(markup,/undefined|NaN|Infinity/);
+  const lesson=walkthroughs[id]({state});
+  assert.equal(lesson.steps.length,4);
+  for(const step of lesson.steps){
+   assert.match(step.visual,/walk-learning/);
+   assert.doesNotMatch(step.visual,/undefined|NaN|Infinity|data-inspect|<button/);
+   assert.ok(step.text.split(/\s+/).length<=25,`${id}: ${step.text}`);
+   assert.ok(step.title.split(/\s+/).length>=3&&step.title.split(/\s+/).length<=6);
+  }
  }
  const a=learningTrace['similar-products']({state:states['similar-products']});
  assert.equal(a.selected.distance,distance(a.query,a.selected.original));
@@ -54,11 +60,14 @@ test('Denoising explanation reconstructs the exact current step, with an explici
  }
 });
 
-test('Mechanisms handle empty evidence and keep recognition separate from policy rules',()=>{
+test('Walkthroughs handle missing evidence and keep recognition separate from policy rules',()=>{
  const emptySong={state:{liked:[],skipped:[0,1,2,3,4,5,6,7]}};
- assert.match(mechanisms['next-song'](emptySong),/No unplayed tracks/);
- assert.match(mechanisms.handwriting({state:{pixels:Array(35).fill(0)}}),/Blank drawing/);
- assert.doesNotMatch(mechanisms.spam({state:{text:'',extra:[]}}),/NaN|undefined/);
+ assert.match(walkthroughs['next-song'](emptySong).steps[3].visual,/queue is empty/);
+ assert.match(walkthroughs.handwriting({state:{pixels:Array(35).fill(0)}}).steps[3].visual,/No drawing yet/);
+ assert.match(walkthroughs.spam({state:{text:'',extra:[]}}).steps[3].visual,/No message yet/);
+ assert.match(walkthroughs.spam({state:{text:'你好',extra:[]}}).steps[3].text,/falls back/);
+ const forced=walkthroughs.plant({state:{roundness:100,lobes:100,refuse:false}});
+ assert.match(forced.steps[3].text,/check is off/);
  const hidden=learningTrace['restore-photo']({state:{kind:'4',damage:12,choice:0}});
  assert.equal(hidden.known,0);
  assert.ok(hidden.ranked.every(c=>c.w===.125&&c.mismatches===0));

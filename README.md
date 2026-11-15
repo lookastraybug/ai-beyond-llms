@@ -23,7 +23,11 @@ The application lives in `dist/`. Its JavaScript modules, original SVG illustrat
 
 ## Experience
 
-The page is a connected grid of 36 illustrated examples. Selecting a tile opens a focused, two-sided card over the grid. Its front is the working example; the **How it works** control at the top turns it over. The back draws the actual calculation using the same inputs: pixel matches, feature distances, word counts, fitted contributions, search choices, or learned action values. Selecting a digit, candidate, or search step reveals its evidence without changing the example. A short limitation and primary references sit below the diagram. Turning back preserves the current inputs.
+The page is a connected grid of 36 illustrated examples. Selecting a tile opens a focused, two-sided card over the grid. Its front is the working example; **How it works** turns it over to a guided visual walkthrough. Each step shows one operation on the same input, highlights the relevant evidence, and explains it in one plain sentence. Previous and Next control the pace; the final step can restart the sequence. There is no autoplay or separate technical mode.
+
+The receipt, for example, begins with the current damaged picture, isolates one digit, compares stored shapes, selects a reading, and shows its effect on the total. Other walkthroughs show learned examples, rejected choices, practice, and outcomes as appropriate. The model name and short limitation appear at the end. Primary sources remain available throughout.
+
+Turning back preserves the input. Returning to the walkthrough resumes the current step; changing an input or resetting starts its explanation again. Asynchronous audio loading updates the current step without moving it or losing keyboard focus.
 
 The open card is one warm paper surface with a fine edge, subtle grain, and cast shadow. Examples and diagrams sit directly on it, without nested result panels. Blue schematic drawings, serif titles, and restrained monospace controls carry through both faces. Grid rules connect across six, four, or two columns. Native controls provide keyboard access; range tracks show their current values. Drawing and wall painting follow a continuous pointer stroke. Keyboard undo restores a previous edit; Reset restores the initial example.
 
@@ -40,7 +44,8 @@ The collection has **36 examples, not 36 mutually exclusive kinds of AI**. It co
 | `dist/app.js` | Connected grid, native dialog, card flip, focus, history, session state |
 | `dist/catalogue.js` | Overview titles, artwork, and registry identifiers |
 | `dist/concepts/` | Model names, accessible definitions, and implementation caveats |
-| `dist/mechanisms/` | Live calculation diagrams drawn from each demo’s current state and computed evidence |
+| `dist/walkthroughs/` | Plain-language steps, current-input visuals, and independently testable evidence |
+| `dist/walkthrough-player.js` | Persistent step controls, progress, accessible transitions, and interruption cleanup |
 | `dist/paper.css` | Single-surface card material and whole-card geometry |
 | `dist/lessons.js` | Primary references, source annotations, and implementation paths |
 | `dist/figures.js` | Original subject-specific schematic drawings |
@@ -51,7 +56,19 @@ The collection has **36 examples, not 36 mutually exclusive kinds of AI**. It co
 | `dist/assets/asset-notes.md` | Audio provenance |
 | `tests/` | Algorithm correctness and evidence integrity |
 
-An exhibit needs a catalogue entry, registry factory, illustration, concept, live mechanism renderer, and lesson references. Implement its controls with `Demo` and describe the exact local computation in `about.text` and `about.limitation`. The mechanism receives the current `Demo` instance and a separate inspection selection; it must reuse the actual model outputs or reproduce the identical computation. It must not mutate front-side input state. `Demo.onRender` refreshes an open back when asynchronous evidence arrives. Never invent measurements while audio is loading. Keep source annotations precise about how the reference relates to this small demonstration. Pure computation should remain independently testable. Audio and timers need cleanup callbacks.
+An exhibit needs a catalogue entry, registry factory, illustration, concept, walkthrough, and lesson references. Implement its controls with `Demo` and describe the exact local computation in `about.text` and `about.limitation`.
+
+A walkthrough receives the current `Demo` and returns `{steps: [{title, text, visual}], caveat}`. Use three to five focused steps, plain action titles, and a short sentence per step. Reuse the front’s artwork and actual calculations; never mutate its input state or invent missing measurements. The shared player owns all navigation. `Demo.onRender` invalidates cached visuals and refreshes an open back when asynchronous evidence arrives. Pure computation should remain independently testable. Audio and timers need cleanup callbacks.
+
+Step transitions move the diagram and its caption together. Navigation, card edges, and source links stay fixed, keeping the controls easy to find. Keyboard and reduced-motion changes are immediate.
+
+| Element | Role | Starts | Duration | Motion | Relationship |
+| --- | --- | --- | --- | --- | --- |
+| Current visual and sentence | Lead | 0 ms | 180 ms | 8 px directional fade | Together |
+| Previous visual and sentence | Support | 0 ms | 120 ms | Opposite 8 px fade | Overlaps; inert and hidden from assistive technology |
+| Step controls, card, references | Static | — | — | None | Anchors the changing explanation |
+
+Rapid navigation cancels unfinished transitions before drawing the next step. The midpoint was inspected in Chromium; the visual handoff and the unchanged controls are the moments to recheck when changing this motion.
 
 ## Teaching scope
 
@@ -69,13 +86,13 @@ Text and preferences stay in page memory. There is no analytics, upload, persist
 
 ## Findings and verification
 
-The review on 15 November 2026 found that adding a separate control for every layer made the experience harder to understand. Repeated introductions, model descriptions, scenario strips, and view switches competed with the examples. The current structure removes those layers. The example and its explanation occupy opposite faces of one card, without expanding the grid or adding a second navigation system. A second review found the static three-step backs too text-heavy and the nested result boxes too digital. The current backs instead expose the same computation visually on a single paper surface.
+The review on 15 November 2026 found that adding a separate control for every layer made the experience harder to understand. Repeated introductions, model descriptions, scenario strips, and view switches competed with the examples. The current structure removes those layers. The example and its explanation occupy opposite faces of one card, without expanding the grid or adding a second navigation system. A second review found the static three-step backs too text-heavy and the nested result boxes too digital. A further review found that showing every calculation at once still asked too much of beginners. The current backs guide the reader through one visual action at a time on the same paper surface. The old technical renderers have been removed, so there is one presentation to maintain.
 
 The demos now expose useful cause and effect: teaching spam labels changes a separate message’s classification; different preference weights change rankings; restoration can produce a plausible wrong answer; forecasts respond to their measured inputs; an observation gap leaves tracking dependent on prediction; planning examples show constraints and choices.
 
-Automated checks cover shortest paths, tours, schedules, packing, game search, Sudoku, classification, regressions, learned policies, audio processing, and the integrity of displayed evidence. All **50 tests pass**. New checks verify that displayed word factors reconstruct the model weights, a denoising diagram matches its selected step, thermostat values choose the displayed action, acoustic alignment matches the classifier, and receipt inspection preserves recognition errors and downstream arithmetic.
+Automated checks cover shortest paths, tours, schedules, packing, game search, Sudoku, classification, regressions, learned policies, audio processing, and the integrity of displayed evidence. All **55 tests pass**. Walkthrough checks verify current inputs, real recognition errors, exact training examples, denoising steps, learned decisions, manual schedules, loading states, and honest failure cases.
 
-Browser checks cover all 36 cards on both faces at 1440, 768, 390, and 320 px, with no horizontal overflow or runtime errors. All backs fit at 390 × 844; narrow 320 × 700 screens retain internal scrolling, up to about 170 px. Additional checks cover preserved inputs, non-mutating diagram inspection, keyboard flipping and focus, reset and undo, browser Back, rapid flip reversal, reduced motion, asynchronous audio diagrams, and playback cleanup. Testing caught and fixed an input bug: a playback-stop render could restore the old control value before the new value was captured. The interaction checks use installed Chromium through Playwright; physical-device Safari was not available.
+Browser checks exercised all **129 walkthrough steps** across 1440, 768, 390, and 320 px, with no horizontal overflow or runtime errors. All default walkthroughs fit at 390 × 844. The narrow-phone pass tightened a few captions and stage gaps to fit at 320 × 700. Additional checks cover forward/backward steps, restarting, input changes, unchanged-input resuming, reset and undo, browser Back, keyboard focus, interrupted transitions, reduced motion, asynchronous loading, and playback cleanup. The interaction checks use installed Chromium through Playwright; physical-device Safari was not available.
 
 The motion audit also corrected close-during-entry snapping, stale interactions during exit, reduced-motion hover, keyboard press animation, and toggle-color flashes. Batched drawing updates reduced a four-cell learned-policy stroke from 33.6 ms to a 21.5 ms median under 4× CPU slowdown, with one render per pointer movement. Phone laundry targets now transpose into person columns rather than squeeze ten hours across the screen.
 

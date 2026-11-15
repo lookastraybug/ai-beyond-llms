@@ -26,7 +26,7 @@ export function recommend(root,saved){
 const photoFeatures=[[.1,.18],[.16,.21],[.23,.15],[.2,.3],[.68,.17],[.76,.21],[.82,.13],[.73,.31],[.4,.75],[.5,.83],[.57,.74],[.44,.65]];
 export const photoThreshold=similarity=>(100-similarity)/100*.8+.03;
 export function photoGroups(points,similarity){return clusters(points,photoThreshold(similarity));}
-function landscape(feature,i){const [a,b]=feature,y=56-b*20;return svg(`<rect x="8" y="8" width="144" height="84" stroke="#b9c2e7"/><circle cx="${30+a*90}" cy="24" r="${5+b*8}" fill="currentColor" fill-opacity=".2"/><path d="M9 89L43 ${y}L65 72L105 ${y-18}L151 89Z" fill="currentColor" fill-opacity="${.12+a*.3}"/><path d="M9 89L43 ${y}L51 ${y+13}L58 ${y+6}" stroke-opacity=".4"/>`,`Photo ${i+1}`,'0 0 160 100');}
+export function landscape(feature,i){const [a,b]=feature,y=56-b*20;return svg(`<rect x="8" y="8" width="144" height="84" stroke="#b9c2e7"/><circle cx="${30+a*90}" cy="24" r="${5+b*8}" fill="currentColor" fill-opacity=".2"/><path d="M9 89L43 ${y}L65 72L105 ${y-18}L151 89Z" fill="currentColor" fill-opacity="${.12+a*.3}"/><path d="M9 89L43 ${y}L51 ${y+13}L58 ${y+6}" stroke-opacity=".4"/>`,`Photo ${i+1}`,'0 0 160 100');}
 export function photos(root,saved){
   return demo(root,{similarity:72,points:photoFeatures,selected:3,horizontal:20,vertical:30},saved,s=>{
     const groups=photoGroups(s.points,s.similarity);
@@ -52,7 +52,7 @@ export function spam(root,saved){
 }
 
 const productSamples=Array.from({length:12},(_,i)=>({label:['Pebble','Arc','Loop','Fold','Wave','Oval','Cube','Bowl','Ring','Shell','Plate','Curve'][i],features:[(i*7%13)/12,(i*5%11)/10]}));
-function productArt(f){const [tone,round]=f,bottom=55+round*24;return svg(`<path d="M20 30Q80 12 140 30L${126-round*17} ${bottom}Q80 ${bottom+20*round} ${34+round*17} ${bottom}Z" fill="currentColor" fill-opacity="${.06+tone*.5}"/><ellipse cx="80" cy="30" rx="60" ry="13" fill="var(--paper)"/><path d="M28 30Q80 10 132 30" stroke-opacity=".35"/><path d="M${60-round*10} ${bottom+6}H${100+round*10}" stroke-width="2"/>`,'Bowl design with adjustable tone and roundness','0 0 160 110');}
+export function productArt(f){const [tone,round]=f,bottom=55+round*24;return svg(`<path d="M20 30Q80 12 140 30L${126-round*17} ${bottom}Q80 ${bottom+20*round} ${34+round*17} ${bottom}Z" fill="currentColor" fill-opacity="${.06+tone*.5}"/><ellipse cx="80" cy="30" rx="60" ry="13" fill="var(--paper)"/><path d="M28 30Q80 10 132 30" stroke-opacity=".35"/><path d="M${60-round*10} ${bottom+6}H${100+round*10}" stroke-width="2"/>`,'Bowl design with adjustable tone and roundness','0 0 160 110');}
 export const productWeights=priority=>priority==='tone'?[1,.08]:priority==='shape'?[.08,1]:[1,1];
 export function productMatches(tone,roundness,priority='both'){
   const weights=productWeights(priority),scale=f=>f.map((v,i)=>v*Math.sqrt(weights[i]));
@@ -66,7 +66,7 @@ export function products(root,saved){
 }
 
 const leaves=[{label:'Basil-like',features:[.75,.05]},{label:'Fern-like',features:[.2,.9]},{label:'Oak-like',features:[.65,.7]},{label:'Willow-like',features:[.12,.1]}];
-function leafArt(round,lobes){const width=20+round*43,points=[];for(let i=0;i<=64;i++){const a=i/64*Math.PI*2,wave=1+Math.sin(a*12)*lobes*.22;points.push([80+Math.sin(a)*width*wave,46-Math.cos(a)*38]);}return svg(`<path d="M${points.map(p=>p.join(' ')).join('L')}Z" fill="currentColor" fill-opacity=".12"/><path d="M80 90V14"/>${[-1,1].map(dir=>[25,40,55].map(y=>`<path d="M80 ${y+8}L${80+dir*width*.65} ${y}" stroke-opacity=".5"/>`).join('')).join('')}`,'Illustrated leaf shape','0 0 160 100');}
+export function leafArt(round,lobes){const width=20+round*43,points=[];for(let i=0;i<=64;i++){const a=i/64*Math.PI*2,wave=1+Math.sin(a*12)*lobes*.22;points.push([80+Math.sin(a)*width*wave,46-Math.cos(a)*38]);}return svg(`<path d="M${points.map(p=>p.join(' ')).join('L')}Z" fill="currentColor" fill-opacity=".12"/><path d="M80 90V14"/>${[-1,1].map(dir=>[25,40,55].map(y=>`<path d="M80 ${y+8}L${80+dir*width*.65} ${y}" stroke-opacity=".5"/>`).join('')).join('')}`,'Illustrated leaf shape','0 0 160 100');}
 export const leafLimits={distance:.38,gap:.025};
 export function leafAssessment(roundness,lobes){const matches=nearest([roundness/100,lobes/100],leaves,4);return{matches,unfamiliar:matches[0].distance>leafLimits.distance,ambiguous:matches[1].distance-matches[0].distance<leafLimits.gap};}
 export function plant(root,saved){
@@ -77,7 +77,7 @@ export function plant(root,saved){
 }
 
 const shots=[{name:'A',sharp:1,light:.4,eyes:.2},{name:'B',sharp:.55,light:.9,eyes:1},{name:'C',sharp:.8,light:.7,eyes:.8},{name:'D',sharp:.4,light:1,eyes:.5}];
-function shotArt(p){return svg(`<rect x="10" y="8" width="140" height="84" fill="currentColor" fill-opacity="${.06+(1-p.light)*.2}"/><g opacity="${.35+p.sharp*.65}" stroke-width="${1+(1-p.sharp)*2}"><circle cx="80" cy="40" r="20"/><path d="M48 82Q80 48 112 82"/><path d="M69 37h5M86 37h5M73 50Q80 ${50+p.eyes*5} 87 50"/>${p.eyes>.6?'<circle cx="72" cy="37" r="2"/><circle cx="88" cy="37" r="2"/>':''}</g>`,'Illustrated photo with authored sharpness, exposure, and expression','0 0 160 100');}
+export function shotArt(p){return svg(`<rect x="10" y="8" width="140" height="84" fill="currentColor" fill-opacity="${.06+(1-p.light)*.2}"/><g opacity="${.35+p.sharp*.65}" stroke-width="${1+(1-p.sharp)*2}"><circle cx="80" cy="40" r="20"/><path d="M48 82Q80 48 112 82"/><path d="M69 37h5M86 37h5M73 50Q80 ${50+p.eyes*5} 87 50"/>${p.eyes>.6?'<circle cx="72" cy="37" r="2"/><circle cx="88" cy="37" r="2"/>':''}</g>`,'Illustrated photo with authored sharpness, exposure, and expression','0 0 160 100');}
 export function rankShots(sharpness,light,expression){return shots.map(p=>{const parts=[p.sharp*sharpness,p.light*light,p.eyes*expression];return{...p,parts,score:parts.reduce((a,b)=>a+b,0)};}).sort((a,b)=>b.score-a.score);}
 export function bestShot(root,saved){
   return demo(root,{sharpness:60,light:40,expression:50,favorite:null},saved,s=>{
@@ -88,7 +88,7 @@ export function bestShot(root,saved){
 
 const objects=[{label:'Glass bottle',features:[.9,.1],material:'Glass'},{label:'Plastic tub',features:[.5,.25],material:'Plastic'},{label:'Paper box',features:[.1,.9],material:'Paper'},{label:'Coated cup',features:[.25,.65],material:'Mixed'}];
 const policies={A:{Glass:'Glass collection',Plastic:'Mixed recycling',Paper:'Paper collection',Mixed:'General waste'},B:{Glass:'Drop-off collection',Plastic:'General waste',Paper:'Paper collection',Mixed:'General waste'}};
-function objectArt(index,contamination){const outlines=['M62 8H98V23L108 39V91Q80 100 52 91V39L62 23Z','M35 29H125L117 87Q80 97 43 87ZM30 23H130V31H30Z','M24 31L80 12L136 31V83L80 102L24 83ZM80 50V102M24 31L80 50L136 31','M45 24H115L104 91Q80 98 56 91ZM40 20H120V27H40Z'];return svg(`<path d="${outlines[index]}" fill="currentColor" fill-opacity=".1"/>${Array.from({length:Math.floor(contamination/6)},(_,i)=>circle(60+(i*17%43),42+(i*13%40),2+(i%3),'fill="currentColor" fill-opacity=".35" stroke="none"')).join('')}`,objects[index].label,index===0?'42 0 76 110':'16 0 128 110');}
+export function objectArt(index,contamination){const outlines=['M62 8H98V23L108 39V91Q80 100 52 91V39L62 23Z','M35 29H125L117 87Q80 97 43 87ZM30 23H130V31H30Z','M24 31L80 12L136 31V83L80 102L24 83ZM80 50V102M24 31L80 50L136 31','M45 24H115L104 91Q80 98 56 91ZM40 20H120V27H40Z'];return svg(`<path d="${outlines[index]}" fill="currentColor" fill-opacity=".1"/>${Array.from({length:Math.floor(contamination/6)},(_,i)=>circle(60+(i*17%43),42+(i*13%40),2+(i%3),'fill="currentColor" fill-opacity=".35" stroke="none"')).join('')}`,objects[index].label,index===0?'42 0 76 110':'16 0 128 110');}
 export function recyclingDecision(object,policy,contamination){const original=objects[+object],features=[clamp(original.features[0]+contamination*.003),clamp(original.features[1]-contamination*.003)],match=nearest(features,objects,1)[0],collection=policies[policy][match.material],action=contamination>55?'Clean before sorting':collection;return{original,features,match,collection,action};}
 export function recycling(root,saved){
   return demo(root,{object:'0',policy:'A',contamination:0},saved,s=>{
