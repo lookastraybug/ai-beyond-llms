@@ -1,0 +1,31 @@
+.sv-player{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
+.sv-player progress{width:100%;height:5px;border:0;background:var(--rule);accent-color:var(--blue);border-radius:0}
+.sv-player progress::-webkit-progress-bar{background:var(--rule)}
+.sv-player progress::-webkit-progress-value{background:var(--blue)}
+.sv-player progress::-moz-progress-bar{background:var(--blue)}
+.sv-audio-time{font:11px/1.5 var(--mono);font-variant-numeric:tabular-nums;color:var(--muted)}
+.sv-wave-figure{margin:0;min-width:0}
+.sv-wave-figure figcaption{font:12px/1.4 var(--mono);color:var(--ink);margin:0 0 3px}
+.sv-wave .chart{width:100%;max-height:100px;margin:0}
+.sv-wave-stack{display:grid;gap:12px}
+.sv-stem-list{display:grid;gap:10px}
+.sv-stem{display:grid;grid-template-columns:78px minmax(0,1fr);align-items:center;gap:16px;border-bottom:1px solid var(--rule);padding-bottom:7px}
+.sv-stem .sv-wave .chart{max-height:65px}
+.sv-stem .btn{font-size:11px;padding-inline:8px}
+.sv-stem.is-muted .sv-wave{opacity:.3}
+.sv-receipt-digits{padding:20px 10px;border:1px solid var(--rule);border-bottom:2px dashed #bac3e7;background:var(--paper);width:100%;max-width:240px}
+.sv-receipt-digits>div{display:flex;gap:4px;justify-content:center;align-items:flex-end;margin:0 0 14px}
+.sv-receipt-digits>div:last-child{margin-bottom:0}
+.sv-digit{display:block;padding:3px;min-width:0;width:35px}
+.sv-digit .pixel-art{width:100%;max-height:49px}
+.sv-read-receipt{font:13px/1.6 var(--mono);width:100%;padding:17px 14px;background:var(--paper);border:1px solid var(--rule);border-bottom:2px dashed #bac3e7}
+.sv-read-receipt>div{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.sv-read-receipt strong{font-weight:400}
+.sv-read-receipt .sv-receipt-total{margin-top:14px;padding-top:10px;border-top:1px solid var(--rule)}
+.sv-wrong-digit{color:#9d4d59;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px;background:#f7e9e9}
+.sv-parking-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.sv-parking-grid .parking-space{padding:10px 6px}
+.sv-parking-grid .parking-space>span{margin:6px 0 0;font-size:11px}
+.sv-parking-grid .parking-space.is-mistake{border-color:#9d4d59;background:#fbf0ef}
+.sv-car{height:72px;width:100%;display:block}
+@media(max-width:700px){.sv-stem{grid-template-columns:70px minmax(0,1fr);gap:12px}.sv-stem .btn{padding:8px;font-size:10px}}

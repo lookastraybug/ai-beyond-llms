@@ -1,6 +1,10 @@
 import{clamp}from'./models.js';
 export const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-export const range=(key,label,value,min,max,step=1,unit='')=>`<label class="control"><span>${esc(label)}<output>${esc(value)}${esc(unit)}</output></span><input data-param="${key}" data-key="${key}" aria-label="${esc(label)}" type="range" min="${min}" max="${max}" step="${step}" value="${value}"></label>`;
+export const range=(key,label,value,min,max,step=1,unit='')=>{
+ const display=unit===':00'?String(value).padStart(2,'0')+unit:String(Number(Number(value).toFixed(3)))+unit;
+ const progress=clamp((value-min)/(max-min))*100;
+ return `<label class="control"><span>${esc(label)}<output>${esc(display)}</output></span><input data-param="${key}" data-key="${key}" aria-label="${esc(label)}" aria-valuetext="${esc(display)}" type="range" min="${min}" max="${max}" step="${step}" value="${value}" style="--range-progress:${progress}%"></label>`;
+};
 export const select=(key,label,options,value)=>`<label class="control"><span>${esc(label)}</span><select data-param="${key}" data-key="${key}" aria-label="${esc(label)}">${options.map(o=>{const v=Array.isArray(o)?o[0]:o,l=Array.isArray(o)?o[1]:o;return`<option value="${esc(v)}" ${String(v)===String(value)?'selected':''}>${esc(l)}</option>`;}).join('')}</select></label>`;
 export const check=(key,label,value)=>`<label class="check"><input type="checkbox" data-param="${key}" data-key="${key}" ${value?'checked':''}>${esc(label)}</label>`;
 export const btn=(action,label,extra='')=>`<button type="button" class="btn" data-action="${esc(action)}" data-key="${esc(action)}-${esc(extra.match(/data-value="([^"]*)"/)?.[1]??'')}" ${extra}>${esc(label)}</button>`;
@@ -39,12 +43,197 @@ function reconcile(parent,source){
   if(a instanceof HTMLTextAreaElement&&a.value!==b.value)a.value=b.value;
  }
 }
-export class Demo{
- constructor(root,defaults,saved,view,actions={},about={}){this.root=root;this.state={...structuredClone(defaults),...saved};this.view=view;this.actions=actions;this.about=about;this.cleanups=[];this.alive=true;this.listener=e=>{const control=e.target.closest('[data-param]');if(control&&(e.type==='input'||(e.type==='change'&&control.tagName==='SELECT'))){if(e.type==='input'&&control.tagName==='SELECT')return;const value=control.type==='checkbox'?control.checked:control.type==='range'||control.type==='number'?Number(control.value):control.value;this.state[control.dataset.param]=value;this.param?.(control.dataset.param,value);this.render();this.onChange?.(this.state);}if(e.type==='click'){const b=e.target.closest('[data-action]');if(b&&!b.disabled){this.actions[b.dataset.action]?.(this,b.dataset.value,b);this.onChange?.(this.state);}}};['click','input','change'].forEach(type=>root.addEventListener(type,this.listener));}
- render(){if(!this.alive)return;const active=this.root.contains(document.activeElement)?document.activeElement:null,key=active?.dataset.key,start=active?.selectionStart,end=active?.selectionEnd;try{const template=document.createElement('template');template.innerHTML=this.view(this.state,this);reconcile(this.root,template.content);if(key){const el=[...this.root.querySelectorAll('[data-key]')].find(e=>e.dataset.key===key);el?.focus({preventScroll:true});if(el&&start!=null&&typeof el.setSelectionRange==='function'){try{el.setSelectionRange(start,end);}catch{}}}}catch(error){this.root.innerHTML=`<p class="error" role="alert">This demo couldn't update. Close and reopen it to try again.</p>`;console.error(error);}}
- update(patch){Object.assign(this.state,patch);this.render();this.onChange?.(this.state);}
- start(){this.render();return this;}
- destroy(){this.alive=false;['click','input','change'].forEach(type=>this.root.removeEventListener(type,this.listener));this.cleanups.forEach(fn=>fn());}
+export class Demo {
+  constructor(root, defaults, saved, view, actions = {}, about = {}) {
+    this.root = root;
+    this.defaults = structuredClone(defaults);
+    this.state = { ...structuredClone(defaults), ...saved };
+    this.view = view;
+    this.actions = actions;
+    this.about = about;
+    this.cleanups = [];
+    this.history = [];
+    this.alive = true;
+    this._inputKey = null;
+    this._inAction = false;
+    this._gesture = null;
+    this.listener = event => this.handleEvent(event);
+    this.events = ['click', 'input', 'change', 'focusout', 'pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'lostpointercapture'];
+    this.events.forEach(type => root.addEventListener(type, this.listener));
+  }
+
+  get canUndo() { return this.history.length > 0; }
+  get dirty() { return JSON.stringify(this.state) !== JSON.stringify(this.defaults); }
+
+  remember(previous) {
+    if (JSON.stringify(previous) === JSON.stringify(this.state)) return;
+    if (JSON.stringify(this.history.at(-1)) !== JSON.stringify(previous)) this.history.push(previous);
+    if (this.history.length > 40) this.history.shift();
+  }
+
+  notify() {
+    if (this._batching) { this._notifyPending = true; return; }
+    this.onChange?.(this.state);
+  }
+
+  batch(action) {
+    this._batching = true;
+    try { action(); }
+    finally {
+      this._batching = false;
+      const render = this._renderPending, notify = this._notifyPending;
+      this._renderPending = this._notifyPending = false;
+      if (render) this.render();
+      if (notify) this.notify();
+    }
+  }
+
+  runAction(button) {
+    const previous = this._gesture ? null : structuredClone(this.state);
+    this._inAction = true;
+    try {
+      const pending = this.actions[button.dataset.action]?.(this, button.dataset.value, button);
+      if (pending?.catch) pending.catch(error => { console.error(error); });
+    } finally {
+      this._inAction = false;
+      if (previous) this.remember(previous);
+      this.notify();
+    }
+  }
+
+  paintAt(x, y) {
+    const button = document.elementFromPoint(x, y)?.closest('[data-action]');
+    if (!button || !this.root.contains(button) || button.disabled || !button.closest('[data-paint]')) return;
+    const key = `${button.dataset.action}:${button.dataset.value}`;
+    if (this._gesture.visited.has(key)) return;
+    this._gesture.visited.add(key);
+    this.runAction(button);
+  }
+
+  endGesture() {
+    if (!this._gesture) return;
+    const { before, pointerId } = this._gesture;
+    this._gesture = null;
+    this.paintValue = undefined;
+    if (this.root.hasPointerCapture(pointerId)) this.root.releasePointerCapture(pointerId);
+    this.remember(before);
+    this.notify();
+  }
+
+  handleEvent(event) {
+    const control = event.target.closest('[data-param]');
+    const button = event.target.closest('[data-action]');
+    if (event.type === 'pointerdown') {
+      this._inputKey = null;
+      if (event.button !== 0 || !event.isPrimary || this._gesture || !button || button.disabled || !button.closest('[data-paint]')) return;
+      event.preventDefault();
+      this.stopPlayback?.();
+      button.focus({ preventScroll: true });
+      this._gesture = { before: structuredClone(this.state), visited: new Set(), pointerId: event.pointerId, x: event.clientX, y: event.clientY };
+      this.paintValue = !button.classList.contains('wall');
+      this.root.setPointerCapture(event.pointerId);
+      this.paintAt(event.clientX, event.clientY);
+      return;
+    }
+    if (event.type === 'pointermove' && this._gesture?.pointerId === event.pointerId) {
+      const { x, y } = this._gesture;
+      const steps = Math.max(1, Math.ceil(Math.hypot(event.clientX - x, event.clientY - y) / 8));
+      this.batch(() => {
+        for (let i = 1; i <= steps; i++) this.paintAt(x + (event.clientX - x) * i / steps, y + (event.clientY - y) * i / steps);
+      });
+      this._gesture.x = event.clientX;
+      this._gesture.y = event.clientY;
+      return;
+    }
+    if (['pointerup', 'pointercancel', 'lostpointercapture'].includes(event.type)) {
+      if (this._gesture?.pointerId === event.pointerId) this.endGesture();
+      return;
+    }
+    if (event.type === 'focusout') { this._inputKey = null; return; }
+    if (control && (event.type === 'input' || (event.type === 'change' && control.tagName === 'SELECT'))) {
+      if (event.type === 'input' && control.tagName === 'SELECT') return;
+      this.stopPlayback?.();
+      const previous = structuredClone(this.state);
+      const key = control.dataset.param;
+      const value = control.type === 'checkbox' ? control.checked : ['range', 'number'].includes(control.type) ? Number(control.value) : control.value;
+      this.state[key] = value;
+      this.param?.(key, value);
+      if (this._inputKey !== key) this.remember(previous);
+      this._inputKey = key;
+      this.render();
+      this.notify();
+    }
+    if (event.type === 'change') this._inputKey = null;
+    if (event.type === 'click' && button && !button.disabled) {
+      // A pointer stroke already applied the edit. A keyboard click still works.
+      if (event.detail !== 0 && button.closest('[data-paint]')) return;
+      this._inputKey = null;
+      this.runAction(button);
+    }
+  }
+
+  render() {
+    if (!this.alive) return;
+    if (this._batching) { this._renderPending = true; return; }
+    const active = this.root.contains(document.activeElement) ? document.activeElement : null;
+    const key = active?.dataset.key;
+    const start = active?.selectionStart, end = active?.selectionEnd;
+    try {
+      const template = document.createElement('template');
+      template.innerHTML = this.view(this.state, this);
+      reconcile(this.root, template.content);
+      if (key) {
+        const element = [...this.root.querySelectorAll('[data-key]')].find(node => node.dataset.key === key);
+        element?.focus({ preventScroll: true });
+        if (element && start != null && typeof element.setSelectionRange === 'function') {
+          try { element.setSelectionRange(start, end); } catch {}
+        }
+      }
+    } catch (error) {
+      this.root.innerHTML = `<p class="error" role="alert">This example couldn't update. Reset it to try again.</p>`;
+      console.error(error);
+    }
+  }
+
+  update(patch, { record = true } = {}) {
+    if (!this.alive) return;
+    const previous = record && !this._inAction && !this._gesture ? structuredClone(this.state) : null;
+    Object.assign(this.state, patch);
+    if (previous) this.remember(previous);
+    this.render();
+    this.notify();
+  }
+
+  replace(state) {
+    this.stopPlayback?.();
+    this.endGesture();
+    const previous = structuredClone(this.state);
+    this.state = structuredClone(state);
+    this._inputKey = null;
+    this.remember(previous);
+    this.render();
+    this.notify();
+  }
+
+  reset() { this.replace(this.defaults); }
+  undo() {
+    this.stopPlayback?.();
+    this.endGesture();
+    const previous = this.history.pop();
+    if (!previous) return;
+    this.state = previous;
+    this._inputKey = null;
+    this.render();
+    this.notify();
+  }
+  start() { this.render(); return this; }
+  destroy() {
+    this.stopPlayback?.();
+    this.endGesture();
+    this.alive = false;
+    this.events.forEach(type => this.root.removeEventListener(type, this.listener));
+    this.cleanups.forEach(cleanup => cleanup());
+  }
 }
 export function demo(root,defaults,saved,view,actions,about){return new Demo(root,defaults,saved,view,actions,about).start();}
 export const note=(method,text,limitation)=>({method,text,limitation});

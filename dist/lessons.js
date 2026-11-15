@@ -1,439 +1,405 @@
-// Reviewed against the running implementations and primary references on 2026-11-15.
-// Source descriptions distinguish the method used here from a broader application.
-const references = {
-  recommendation: ['Content-based filtering', 'Google Machine Learning', 'https://developers.google.com/machine-learning/recommendation/content-based/basics'],
-  neighbors: ['Nearest neighbors', 'scikit-learn', 'https://scikit-learn.org/stable/modules/neighbors.html'],
-  clustering: ['Hierarchical clustering', 'scikit-learn', 'https://scikit-learn.org/stable/modules/clustering.html#hierarchical-clustering'],
-  search: ['Informed search and A*', 'UC Berkeley · CS 188', 'https://inst.eecs.berkeley.edu/~cs188/textbook/search/informed.html'],
-  bayes: ['Multinomial Naive Bayes', 'scikit-learn', 'https://scikit-learn.org/stable/modules/naive_bayes.html#multinomial-naive-bayes'],
-  speech: ['DeepFilterNet', 'Schröter and collaborators', 'https://github.com/Rikorose/DeepFilterNet'],
-  audio: ['Audio classification', 'Google MediaPipe', 'https://developers.google.com/edge/mediapipe/solutions/audio/audio_classifier'],
-  outliers: ['Novelty and outlier detection', 'scikit-learn', 'https://scikit-learn.org/stable/modules/outlier_detection.html'],
-  tracking: ['Object detection and tracking', 'Google ML Kit', 'https://developers.google.com/ml-kit/vision/object-detection'],
-  segmentation: ['Image segmentation', 'Google MediaPipe', 'https://developers.google.com/edge/mediapipe/solutions/vision/image_segmenter'],
-  inpainting: ['Inpainting', 'Hugging Face Diffusers', 'https://huggingface.co/docs/diffusers/using-diffusers/inpaint'],
-  ranking: ['Choosing a scoring objective', 'Google Machine Learning', 'https://developers.google.com/machine-learning/recommendation/dnn/scoring'],
-  ocr: ['Text recognition', 'Google ML Kit', 'https://developers.google.com/ml-kit/vision/text-recognition/v2'],
-  regression: ['Linear regression', 'scikit-learn', 'https://scikit-learn.org/stable/modules/linear_model.html#ordinary-least-squares'],
-  traffic: ['Traffic prediction with graph neural networks', 'Google DeepMind · 2020', 'https://deepmind.google/blog/traffic-prediction-with-advanced-graph-neural-networks/'],
-  change: ['Cumulative sum control charts', 'NIST Engineering Statistics Handbook', 'https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc323.htm'],
-  learning: ['Model-free learning and Q-learning', 'UC Berkeley · CS 188', 'https://inst.eecs.berkeley.edu/~cs188/textbook/rl/mfl.html'],
-  tour: ['The traveling salesperson problem', 'Google OR-Tools', 'https://developers.google.com/optimization/routing/tsp'],
-  constraints: ['Constraint optimization', 'Google OR-Tools', 'https://developers.google.com/optimization/cp'],
-  backtracking: ['Solving constraint satisfaction problems', 'UC Berkeley · CS 188', 'https://inst.eecs.berkeley.edu/~cs188/textbook/csp/solving.html'],
-  plans: ['State spaces and search problems', 'UC Berkeley · CS 188', 'https://inst.eecs.berkeley.edu/~cs188/textbook/search/state.html'],
-  minimax: ['Minimax', 'UC Berkeley · CS 188', 'https://inst.eecs.berkeley.edu/~cs188/textbook/games/minimax.html'],
-  diffusion: ['Denoising Diffusion Probabilistic Models', 'Ho, Jain and Abbeel · 2020', 'https://hojonathanho.github.io/diffusion/'],
-  resolution: ['Example-Based Super-Resolution', 'Freeman, Jones and Pasztor · 2002', 'https://people.csail.mit.edu/billf/publications/Example-Based_Super_Resolution.pdf'],
-  alignment: ['Dynamic time warping', 'Meinard Müller · International Audio Laboratories', 'https://www.audiolabs-erlangen.de/resources/MIR/FMP/C3/C3S2_DTWbasic.html'],
-  separation: ['Music source separation with Hybrid Demucs', 'PyTorch Audio', 'https://docs.pytorch.org/audio/stable/tutorials/hybrid_demucs_tutorial.html'],
-  pose: ['Pose landmarks', 'Google MediaPipe', 'https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker'],
-};
-
-const source = (key, description) => {
-  const [title, publisher, url] = references[key];
-  return { title, publisher, url, description };
-};
-const lesson = (implementation, premise, steps, takeaway, compare, sources) => ({
-  implementation: `demos/${implementation}.js`, premise,
-  steps: steps.map(([title, text]) => ({ title, text })), takeaway,
-  compare: { id: compare[0], text: compare[1] }, sources,
-});
-
+// Primary references and local source paths for each two-sided example card.
 export const lessons = {
-  'next-song': lesson('learning',
-    'A few liked songs become a small description of your taste; nearby songs move up the queue.',
-    [
-      ['Start with one favorite', 'Paper Lantern is liked at the start. Its acoustic, electronic, and energy values become the starting preference. Quiet Window is a close match.'],
-      ['Change the evidence', 'Like Night Circuit as well. The preference becomes the average of both songs, so the queue can favor a compromise that resembles neither favorite exactly.'],
-      ['Separate taste from a skip', 'Skip the first recommendation. Here, skipping removes that song from the queue; it does not change the preference. Clear preferences to start again.'],
-    ],
-    'A recommendation reflects the features and feedback the system uses. These fictional tracks have only three features, so the system cannot recognize a favorite lyric or a shared memory.',
-    ['similar-products', 'Compare matching your taste with matching an object.'],
-    [source('recommendation', 'Explains matching item features to a user’s preferences. This demo uses feature distance; the lesson’s example uses a dot product.')]),
-
-  'photo-groups': lesson('learning',
-    'Photos can form groups through resemblance, even when nobody has named the groups.',
-    [
-      ['Look for neighbors', 'At the starting setting, nearby illustrated landscapes collect together. Each image has two authored values that control its appearance.'],
-      ['Ask for closer matches', 'Raise Group similarity. The allowed distance shrinks, so loose groups split and some images stand alone. No photo changes; only the grouping rule does.'],
-      ['Let a chain form', 'Lower Group similarity. If A is close to B and B is close to C, all three can join one group even when A and C differ noticeably.'],
-    ],
-    'A cluster is a consequence of a representation and a distance rule. It is not proof that every image shows the same person, place, or event.',
-    ['handwriting', 'Compare forming unnamed groups with choosing a known label.'],
-    [source('clustering', 'Describes distance-based grouping and linkage. This demo forms connected groups at one distance threshold, using authored image features.')]),
-
-  'faster-route': lesson('planning',
-    'A route finder searches possible moves to connect the start and finish without crossing blocked squares.',
-    [
-      ['See what the search considers', 'Turn on Show explored squares. The blue route is the answer; the circles are other squares examined while finding it.'],
-      ['Close a road', 'Click a square on the route to block it. The search runs again with the changed map, and the step count may rise. Click it again to reopen it.'],
-      ['Make arrival impossible', 'Block both squares next to S: the square to its right and the one below it. The result becomes “No route through this map.” Reset map restores the example.'],
-    ],
-    'A* combines distance already traveled with an estimate of the distance left. It finds a shortest path on this equal-cost grid; it does not predict tomorrow’s traffic.',
-    ['arrival', 'Compare finding a route with estimating travel time.'],
-    [source('search', 'Explains the A* priority rule and the conditions under which its route is optimal. The local demo implements that search on a small grid.')]),
-
-  'handwriting': lesson('learning',
-    'A digit can be recognized by comparing its pixels with stored examples.',
-    [
-      ['Begin with a clear example', 'Choose 2. The grid matches the stored 2, so no pixels differ. The other candidate digits have more mismatches.'],
-      ['Change one mark', 'Click a dot to add or erase it. The matcher compares all 35 pixels with every stored digit again; a different candidate may become closest.'],
-      ['Make an unfamiliar shape', 'Clear the grid, then make a shape that is not a number. Once there is a mark, the matcher still chooses a digit because those are its only possible answers.'],
-    ],
-    '“Closest” does not mean “correct.” A useful recognizer also needs varied examples and a way to handle inputs outside what it knows.',
-    ['receipt', 'See what happens when digit recognition feeds a receipt total.'],
-    [source('neighbors', 'Explains classification by nearby labeled examples. Here the examples are ten fixed 5 × 7 digit templates.')]),
-
-  'spam': lesson('learning',
-    'A spam filter can learn which words tend to appear in messages you keep or reject.',
-    [
-      ['Inspect the starting message', '“Claim your free prize now” contains several words counted in the three spam examples. Compare their keep and spam counts.'],
-      ['Change the words', 'Replace the message with “project meeting tomorrow”. Those words occur in a kept example, changing the balance of evidence.'],
-      ['Teach an exception', 'Enter a short phrase, then choose Teach: keep or Teach: spam. The label adds a training example. Repeat and watch the counts and classification shift.'],
-    ],
-    'Word counts can be useful without understanding a sentence. This tiny model ignores word order, so “free prize” and “no free prize” can contain much the same evidence.',
-    ['recycling', 'Compare learning a label with applying a rule after recognition.'],
-    [source('bayes', 'Describes the word-count model and smoothing used in multinomial Naive Bayes. The local version starts with six labeled messages.')]),
-
-  'voice-isolation': lesson('signals',
-    'A filter can reduce noise by keeping frequency bands likely to contain the voice.',
-    [
-      ['Hear the same phrase three ways', 'Play Original, Noisy, and Filtered. These use the same spoken recording, so changes come from added noise and the filter.'],
-      ['Make the room louder', 'Raise Room noise and listen again. The filter suppresses noisy frequency bands, but suppressing a band can also remove part of the voice.'],
-      ['Check what the score means', 'The quality change compares each signal with the clean recording. The filter also gets that recording’s average spectrum, an advantage it would rarely have in real use.'],
-    ],
-    'A cleaner signal is an estimate. This example is reference-assisted signal processing; a neural speech-enhancement system must learn how to separate useful sound from noise.',
-    ['separate-music', 'Compare reducing noise with separating overlapping instruments.'],
-    [source('speech', 'An actual neural speech-enhancement project. It provides broader context; this page runs a small spectral filter, not DeepFilterNet.')]),
-
-  'sound-alerts': lesson('signals',
-    'An acoustic classifier turns a sound pattern into a visible category such as Doorbell or Knock.',
-    [
-      ['Hear a recognizable sound', 'Choose Doorbell and play the recording. The example has ringing frequencies that differ from a knock’s brief bursts.'],
-      ['Change the category', 'Choose Knock, then Wind. The classifier receives their sound features, not the selected names, and compares those features with its three templates.'],
-      ['Add interference', 'Raise Added noise and compare the alert with the sound you chose. Extra energy can make the features less like their original template.'],
-    ],
-    'Recognition produces a label, not new audio. This classifier only knows three synthesized sounds and will still pick one when the evidence is poor.',
-    ['captions', 'Compare recognizing a sound event with matching a spoken word.'],
-    [source('audio', 'Documents trained audio classifiers and their category outputs. This demo illustrates the task with three acoustic templates.')]),
-
-  'odd-purchase': lesson('signals',
-    'A purchase looks unusual when its amount and time are far from familiar purchases.',
-    [
-      ['Find the usual region', 'Start near 70 units at 13:00. The dot sits among synthetic past purchases, and the dashed lines connect it to its five nearest neighbors.'],
-      ['Change one feature', 'Move the amount toward 250 while keeping the hour fixed. The average neighbor distance rises as the purchase leaves the familiar region.'],
-      ['Try an ordinary amount at an odd hour', 'Return to 70 units and move the hour toward midnight. A familiar amount can still be unusual when combined with a different time.'],
-    ],
-    'An anomaly score measures difference, not intent. A legitimate special purchase can be unusual; a harmful purchase can resemble the normal pattern.',
-    ['water-leak', 'Compare an unusual event with a persistent change over time.'],
-    [source('outliers', 'Introduces anomaly detection and neighborhood-based methods. This demo uses mean neighbor distance, not Isolation Forest or Local Outlier Factor.')]),
-
-  'similar-products': lesson('learning',
-    'Visual search can compare numerical descriptions of objects instead of comparing their names.',
-    [
-      ['Describe the query', 'The two sliders set the query’s tone and roundness. Every stored sample has the same two values, so all samples can be compared on the same scale.'],
-      ['Change just the silhouette', 'Keep Tone fixed and move Roundness. The four nearest samples reorder as their shapes become better or worse matches.'],
-      ['Change just the appearance', 'Keep Roundness fixed and move Tone. The matcher now favors different shading, even though the outline of the query stays the same.'],
-    ],
-    'A representation decides which differences matter. A real image model learns many features; these two authored features cannot capture material, usefulness, or meaning.',
-    ['next-song', 'See the same matching idea applied to musical taste.'],
-    [source('neighbors', 'Explains searching a feature space for nearby examples. Here you edit the two features directly rather than extracting them from a photograph.')]),
-
-  'plant': lesson('learning',
-    'A small classifier gives a leaf the label of the most similar example it knows.',
-    [
-      ['Choose a known leaf', 'Select Basil-like. Its width and smooth edge match one of the four labeled examples exactly.'],
-      ['Cross a boundary', 'Keep the width near 75 and raise Lobed edge toward 70. The outline becomes more lobed and a different stored example can become the closest match.'],
-      ['Look between examples', 'Set values between two leaves. The classifier must still choose one name, even when neither example is a good description.'],
-    ],
-    'Classification depends on both the examples and the features. Real plant identification needs much more evidence than width and edge shape; these labels describe drawings, not species.',
-    ['photo-groups', 'Compare choosing a leaf label with grouping images without labels.'],
-    [source('neighbors', 'Provides the nearest-example classification principle. The leaf features and labels in this demo are authored illustrations.')]),
-
-  'follow-subject': lesson('vision',
-    'Tracking combines a guess about motion with fresh observations of where a person appears.',
-    [
-      ['Follow visible motion', 'Move Frame forward while the person is visible. Each noisy observation corrects the tracker’s predicted position.'],
-      ['Take away the observations', 'Leave Walk behind a wall on and move through frames 16–24. Observations stop; the tracker continues from its motion estimate and the dashed uncertainty frame widens.'],
-      ['Bring the person back', 'Move beyond frame 24. New observations pull the estimate back toward the person. Increase Detection noise to see why a noisy observation deserves less trust.'],
-    ],
-    'Detecting answers “Where is it now?” Tracking also asks “Where should it be next?” This demo supplies simulated detections and implements only the tracking step.',
-    ['movement', 'Compare following a location with using body landmarks.'],
-    [source('tracking', 'Shows detection and tracking as parts of a real vision pipeline. The local demo uses a simple predict-and-correct motion filter with simulated observations.')]),
-
-  'remove-background': lesson('vision',
-    'A cutout is a decision about which individual pixels belong to the subject.',
-    [
-      ['Start with a distinct subject', 'At high Subject contrast, the head and body have intensities unlike the background. Pixels close to the head’s example intensity are kept.'],
-      ['Tighten the selection', 'Lower Selection tolerance. Fewer pixels qualify, so parts of the subject can disappear along with the background.'],
-      ['Make the problem harder', 'Lower Subject contrast. The subject and background start to resemble each other; widening the tolerance can now keep unwanted background pixels.'],
-    ],
-    'A mask can look plausible while getting boundaries wrong. The correctness score is possible here because the synthetic scene’s true mask is known.',
-    ['restore-photo', 'Compare selecting existing pixels with inventing missing ones.'],
-    [source('segmentation', 'Describes models that classify image regions and pixels. This example uses intensity matching on a generated silhouette rather than a trained segmentation network.')]),
-
-  'restore-photo': lesson('generative',
-    'Repairing a missing region means choosing a plausible completion from what the visible pixels allow.',
-    [
-      ['Keep some evidence', 'Choose Ring with a narrow Missing strip. The visible parts constrain which of the eight stored patterns can explain the image.'],
-      ['Remove more information', 'Widen the strip. The model sees fewer pixels, so more patterns can remain plausible. The visible pixels stay unchanged in every repair.'],
-      ['Remove all the evidence', 'Set the strip to 12 pixels and choose Another plausible repair. All eight patterns are possible because no visible detail identifies the original.'],
-    ],
-    'A convincing repair is not proof of what used to be there. A model supplies a possibility from its prior examples; missing evidence cannot make that possibility certain.',
-    ['upscale', 'Compare filling a gap with inferring detail in a small image.'],
-    [source('inpainting', 'Explains image-and-mask inputs for modern inpainting. This demo uses eight stored patterns to expose the ambiguity, not a diffusion network.')]),
-
-  'best-shot': lesson('learning',
-    'The “best” photo changes when you change what the ranking rewards.',
-    [
-      ['Choose one priority', 'Set Sharpness matters to 100 and the other two weights to 0. Shot A has the highest sharpness value and comes first.'],
-      ['Change the meaning of best', 'Set Expression matters to 100 and the others to 0. Shot B now leads, although none of the pictures changed.'],
-      ['Balance the tradeoff', 'Raise several weights together. Each shot receives a sum of its weighted qualities, and a balanced shot can overtake a specialist.'],
-    ],
-    'A ranking embeds a value choice. Real systems can learn scores from people’s judgments; this example lets you set those priorities explicitly.',
-    ['next-song', 'Compare a chosen quality score with a preference learned from likes.'],
-    [source('ranking', 'Explains why a scoring objective changes what a recommendation system favors. It provides the ranking principle, not a photo-quality model used here.')]),
-
-  'receipt': lesson('vision',
-    'Turning a receipt into a list combines recognizing digits with calculating from the recognized values.',
-    [
-      ['Read a clean receipt', 'Choose 12.50 with no damaged pixels. The four digit templates match, and adding the second item, 7.20, produces 19.70.'],
-      ['Damage the evidence', 'Raise Damaged pixels. Individual marks flip, so a digit can become closer to the wrong template. Compare the printed image with the extracted amount.'],
-      ['Follow the mistake downstream', 'Watch the total when a digit changes. The addition can be perfectly correct for the recognized numbers while still producing the wrong receipt total.'],
-    ],
-    'Errors can pass from one stage to the next. This demo supplies character boundaries and decimal positions; a general receipt reader must also find those structures.',
-    ['handwriting', 'Inspect the digit matcher on its own.'],
-    [source('ocr', 'Documents text detection, recognition, and structured results in ML Kit. This small example only matches pre-separated digit images.')]),
-
-  'parking': lesson('vision',
-    'A parking-space classifier estimates occupancy from the appearance inside each marked bay.',
-    [
-      ['Change the scene', 'Click a parking space to add or remove a car. Its generated pixels change, and the classifier compares their average intensity with empty and occupied examples.'],
-      ['Keep the cars, change the light', 'Raise Shadow intensity. The scene’s pixel values shift even though no car moves; an empty space can now look occupied to this weak classifier.'],
-      ['Separate truth from detection', 'Choose Empty the car park while the shadow is strong. Compare the detected free-space count with what you know you just removed.'],
-    ],
-    'A feature that works in one lighting condition can fail in another. The error count is visible here because the generator knows which spaces actually contain cars.',
-    ['remove-background', 'Compare one decision per parking bay with one decision per pixel.'],
-    [source('neighbors', 'Explains classification using nearby examples. This occupancy demo uses one intensity feature and known bay boundaries.')]),
-
-  'arrival': lesson('signals',
-    'A travel-time model estimates minutes from journey distance, traffic, and departure time.',
-    [
-      ['Keep the journey fixed', 'Start with 12 km and leave the distance unchanged. Move Traffic to see how the fitted relationship changes estimated travel time.'],
-      ['Compare departure times', 'Move Departure hour between midday and 17:00. The synthetic rush-hour feature changes the estimate; the curve shows other possible departure hours.'],
-      ['Read the range carefully', 'The outer lines are two training-error units above and below the estimate. They illustrate imperfect fit, not a promise that a real arrival will fall inside them.'],
-    ],
-    'Prediction estimates an outcome from examples. Choosing the path and estimating its travel time are separate problems that a navigation product can combine.',
-    ['faster-route', 'Explore the route-search half of that combination.'],
-    [source('regression', 'Explains fitting a numerical relationship to observations. This demo fits 90 generated journeys.'), source('traffic', 'A 2020 account of graph neural networks for Google Maps ETAs. It documents the broader application, not the linear model running here.')]),
-
-  'electricity': lesson('signals',
-    'Tomorrow’s electricity estimate changes with recent use, temperature, and the kind of day ahead.',
-    [
-      ['Change the baseline', 'Raise Recent daily use while holding the other controls fixed. The fitted model predicts higher consumption because its synthetic examples contain that relationship.'],
-      ['Move away from mild weather', 'Set Tomorrow’s temperature near 20°C, then move toward either extreme. This model uses distance from 20°C to represent extra heating or cooling demand.'],
-      ['Change the day', 'Switch between Weekday and Weekend. The estimate changes through an authored day-type feature, not through a real household’s measured routine.'],
-    ],
-    'A forecast inherits assumptions from its data. This seven-day curve reuses a simple temperature assumption and a small usage trend; it is not a live weather or energy forecast.',
-    ['temperature', 'Compare predicting energy use with learning how to control heating.'],
-    [source('regression', 'Explains the fitted numerical model used here. The household data, temperature relationship, and displayed range are synthetic.')]),
-
-  'water-leak': lesson('signals',
-    'A small flow that continues for hours can matter more than a single large burst.',
-    [
-      ['See ordinary bursts', 'Set Extra continuous flow to 0. The usual trace still contains short spikes, like brief taps being used.'],
-      ['Add a short disturbance', 'Increase extra flow and keep Duration at 1 hour. The detector caps large readings, so one burst has limited influence on the accumulated score.'],
-      ['Let the small change persist', 'Set extra flow to 0.25 L/min and Duration to 18 hours. Repeated excess readings accumulate until the detector reports a persistent change.'],
-    ],
-    'An anomaly can be about duration rather than size. This detector finds a change in a generated trace; it cannot establish that a real pipe is leaking.',
-    ['odd-purchase', 'Compare accumulated evidence with one unusual purchase.'],
-    [source('change', 'Explains cumulative change detection. This demo uses a simplified capped accumulation rule on synthetic hourly readings.')]),
-
-  'temperature': lesson('planning',
-    'A controller learns when to heat by balancing comfort against an energy penalty.',
-    [
-      ['Make comfort inexpensive', 'Set Energy penalty to 0. During simulated training, heating is judged only through how close the next temperature comes to the comfort target.'],
-      ['Charge for heating', 'Raise Energy penalty and compare the temperature curve with the dashed target. Saving energy can now be worth accepting a colder room.'],
-      ['Count actions, not just errors', 'Watch the number of heating periods. The controller chooses heat or no heat for each two-hour period based on the temperature and time.'],
-    ],
-    'The reward defines the compromise a learner is asked to make. This simple room gains two degrees with heating and loses one without it; it is not a real building model.',
-    ['game-character', 'See how penalties also change a learned route.'],
-    [source('learning', 'Explains learning action values from rewards. This controller uses tabular Q-learning in a small simulated room.')]),
-
-  'deliveries': lesson('planning',
-    'A delivery route must choose a good order for every stop and still return to the depot.',
-    [
-      ['Compare two complete trips', 'The dashed route visits stops in their original order. The solid route is the shortest full tour the search finds, including the return to D.'],
-      ['Change the problem', 'Add stops or choose Move the stops. The solver must reconsider the whole ordering because a good next stop can create a bad later detour.'],
-      ['Tighten the deadline', 'Lower Available time. The route stays the same, but its feasibility changes: a deadline cannot make the shortest tour any shorter.'],
-    ],
-    'Optimizing a sequence differs from repeatedly choosing the nearest next stop. This tiny search checks the full trip; its displayed minutes are a made-up distance conversion.',
-    ['laundry', 'Compare minimizing a trip with finding a schedule that fits.'],
-    [source('tour', 'Defines the traveling salesperson problem and demonstrates route optimization. This local solver searches the small tour exactly; it does not run OR-Tools.')]),
-
-  'laundry': lesson('planning',
-    'A shared laundry schedule has to respect people’s availability, machine capacity, and maintenance.',
-    [
-      ['Start with the whole workload', 'Alex and Jo each need three hours; Sam needs two. With one machine, those eight hours must fit without any overlapping bookings.'],
-      ['Remove available time', 'Turn on maintenance at hours 4–5. No job may use either hour, and a wash cannot be split around the interruption.'],
-      ['Add capacity', 'Change Machines from 1 to 2. Jobs may now overlap on different machines, but their own availability and finishing deadlines still apply.'],
-    ],
-    'A constraint solver asks whether all the rules can hold together. A feasible schedule is not automatically fair: fairness would need its own stated objective.',
-    ['small-room', 'See the same constraint idea in a physical layout.'],
-    [source('constraints', 'Explains finding combinations that satisfy constraints, with scheduling as an application. This demo runs its own small backtracking solver.')]),
-
-  'small-room': lesson('planning',
-    'Furniture placement becomes a search when the room, items, and clear walkway all impose rules.',
-    [
-      ['Protect the walking space', 'The pale strip reserves a straight walkway from the door. Furniture must stay inside the room and outside that strip.'],
-      ['Enlarge one item', 'Raise Sofa width. A placement that worked before may stop fitting, so the solver revisits the arrangement of the other furniture too.'],
-      ['Change an allowed action', 'Allow furniture rotation or move Door position. These alter which arrangements are permitted, sometimes making a previously impossible layout fit.'],
-    ],
-    'The answer is only as useful as the rules. This model checks rectangular overlap and a straight passage; it knows nothing about a pleasing view or real clearance standards.',
-    ['suitcase', 'Compare a reserved walkway with using every part of a case.'],
-    [source('backtracking', 'Explains revisiting earlier choices when a constraint cannot be satisfied. The room geometry and furniture rules are local teaching examples.')]),
-
-  'suitcase': lesson('planning',
-    'Packing asks whether every selected shape can fit without overlap, including permitted rotations.',
-    [
-      ['Check the available area', 'Keep all six items selected and reduce Case width to 4. The case has 20 square units, but the items need 20, so their shapes and orientations still decide whether they fit.'],
-      ['Allow another orientation', 'Toggle Allow rotation. The solver can try a 3 × 2 item as 2 × 3, creating placements that were previously forbidden.'],
-      ['Relax one requirement', 'Remove an item or widen the case. The solver tries again under the new constraints instead of making an item smaller to force an answer.'],
-    ],
-    'Enough area alone does not guarantee that shapes fit. This is a flat, rigid grid: stacking, compression, and fragile items would require additional rules.',
-    ['small-room', 'Add a walkway that the packing solver must preserve.'],
-    [source('backtracking', 'Explains searching assignments and undoing choices that block later ones. Here the assignments are item positions and rotations.')]),
-
-  'pantry': lesson('planning',
-    'A meal can be selected by checking known ingredients and equipment against a library of plans.',
-    [
-      ['Read the prerequisites', 'Pasta, Tomatoes, and Pan are selected at the start. Those facts satisfy the stored Tomato pasta plan, so its ordered steps appear.'],
-      ['Remove a necessary tool', 'Deselect Pan. Having the ingredients is not enough: the pasta plan no longer qualifies because one prerequisite is missing.'],
-      ['Make a different plan possible', 'Select Beans while keeping Tomatoes. Bean salad becomes available without a pan; adding other ingredients can enable additional stored meals.'],
-    ],
-    'Rules can choose an existing plan without generating text. These five authored plans are simplified examples, not complete recipes or dietary guidance.',
-    ['spam', 'Compare explicit prerequisites with patterns learned from examples.'],
-    [source('plans', 'Introduces actions, states, and goals in planning. This example performs prerequisite checking over a fixed plan library; it does not search for new recipes.')]),
-
-  'recycling': lesson('learning',
-    'Recognizing a material and deciding where it goes are two separate decisions.',
-    [
-      ['Recognize an object', 'Choose Glass bottle with no contamination. A classifier matches its two generated features to a material example.'],
-      ['Change the rule, not the object', 'Switch from Policy A to Policy B. Glass collection becomes Drop-off collection even though the estimated material remains Glass.'],
-      ['Change the evidence', 'Increase Surface contamination. It shifts the visual features; above 55%, a separate rule asks for cleaning before sorting.'],
-    ],
-    'A correct label does not by itself determine the right action. Both the material examples and disposal policies here are fictional, so the result is not local recycling advice.',
-    ['plant', 'Examine a classifier without an added policy step.'],
-    [source('neighbors', 'Explains the recognition stage used here. The disposal policies are authored rules and are not taken from this reference.')]),
-
-  'vacuum': lesson('planning',
-    'A robot can learn a route by trying moves and receiving a reward for reaching a target.',
-    [
-      ['Start without experience', 'Set Learning attempts to 0. The robot has no learned action values, so its current behavior need not reach the dirty square.'],
-      ['Let it practice', 'Raise Learning attempts. Each simulated attempt updates the value of moving in each direction; the displayed route follows the resulting choices.'],
-      ['Change the room', 'Click squares to add furniture, or move the dirty square. Training starts over for the changed environment. Train again uses a different exploration sequence.'],
-    ],
-    'This learner reaches one dirty square. Cleaning an entire room would need a richer state and reward that remember what has already been cleaned.',
-    ['faster-route', 'Compare learning from attempts with directly searching a known map.'],
-    [source('learning', 'Explains Q-learning through rewards and action values. The local room is a small deterministic grid, not a commercial robot model.')]),
-
-  'board-game': lesson('planning',
-    'An opponent can choose a move by looking ahead at how both players might respond.',
-    [
-      ['Play against full search', 'Leave Look-ahead depth at 9 and place an X. The opponent considers future replies and places O; the count shows how many positions it examined.'],
-      ['Limit the horizon', 'Start a new game and reduce depth to 1. The opponent can judge its immediate move but cannot see a threat that appears several turns later.'],
-      ['Compare the outcome', 'Try building a fork: two winning threats at once. Deeper search can anticipate consequences that a shallow search misses. Full-depth play cannot be beaten in this small game.'],
-    ],
-    'Minimax chooses a move assuming the other player also chooses well. It does not learn from previous games; stronger play comes from examining future possibilities.',
-    ['game-character', 'Compare looking ahead with learning action values through practice.'],
-    [source('minimax', 'Explains adversarial search and choosing moves against an optimal opponent. This demo implements minimax on tic-tac-toe.')]),
-
-  'puzzle': lesson('planning',
-    'Sudoku becomes smaller as each rule removes values an empty cell is allowed to contain.',
-    [
-      ['Inspect an empty cell', 'Select a blank square. Its small numbers are values still allowed by its row, column, and 2 × 2 block.'],
-      ['Introduce a contradiction', 'At the start, select row 1, column 2 and place 1. Row 1 already contains 1, so conflicting cells are marked. Erase the entry to recover.'],
-      ['Let search continue', 'Choose Take a solving step. The solver searches for a valid completion, then fills a cell with few remaining choices; it does not claim each step is a single human deduction.'],
-    ],
-    'Constraints eliminate impossible options; backtracking revisits a choice when it leads nowhere. Neither requires training examples or language generation.',
-    ['laundry', 'See constraints applied to people and time instead of numbers.'],
-    [source('backtracking', 'Explains systematic constraint search and backing out of dead ends. The local puzzle uses the same idea on a 4 × 4 board.')]),
-
-  'game-character': lesson('planning',
-    'A character learns which moves pay off from the rewards and penalties you define.',
-    [
-      ['Observe an untrained policy', 'Set Learning attempts to 0. The displayed route follows initially equal action values, not an already solved path.'],
-      ['Make hazards expensive', 'Raise Learning attempts and the Penalty for a hazard. A longer route can become worthwhile if it avoids a costly square.'],
-      ['Change the goal', 'Move Reward location or reduce the hazard penalty. A new training run can favor different behavior because the definition of success changed.'],
-    ],
-    'The character optimizes the reward it receives, not your unstated intention. “Reach the goal quickly” and “never touch a hazard” are different objectives.',
-    ['temperature', 'Apply the reward tradeoff to comfort and energy use.'],
-    [source('learning', 'Explains learning long-term action values through experience. This demo uses tabular Q-learning with explicit goal and hazard rewards.')]),
-
-  'image-noise': lesson('generative',
-    'Repeated estimates can turn random pixels into a pattern without using a language model.',
-    [
-      ['Start with uncertainty', 'At step 0, the image is random noise. The small model knows only eight patterns and assesses which could explain the current pixels.'],
-      ['Follow the estimates', 'Advance the denoising step. Each update moves toward a probability-weighted pattern estimate and adds a little new randomness.'],
-      ['Change the starting point', 'Run to the end, then choose New noise and repeat. The same model can reach a different pattern from another starting sample.'],
-    ],
-    'Generation can be a process over images rather than words. This is an explicit eight-pattern probability model, not a trained diffusion neural network.',
-    ['restore-photo', 'Constrain generation by preserving part of an existing image.'],
-    [source('diffusion', 'The authors’ project page for denoising diffusion models. The local eight-pattern process illustrates iterative denoising without implementing the paper’s neural network.')]),
-
-  'upscale': lesson('generative',
-    'An enlarged image can either repeat the pixels it has or infer detail from examples.',
-    [
-      ['Compare two enlargements', 'Choose Ring. The left result repeats the 6 × 6 input pixels; the right returns a 12 × 12 stored pattern whose small version best matches the input.'],
-      ['Change the evidence', 'Toggle pixels in the small input. Ordinary resizing reproduces those edits directly, while the example-based result may jump to a different stored pattern.'],
-      ['Test an unfamiliar shape', 'Make a small image unlike any of the eight examples. The model still returns the closest known pattern rather than recovering detail that was never supplied.'],
-    ],
-    'Sharper detail can be invented detail. The example library is a source of plausible structure, not a record of what the original image must have contained.',
-    ['restore-photo', 'Compare uncertain fine detail with a completely missing region.'],
-    [source('resolution', 'Original research on estimating missing detail from example image patches. This demo reduces the idea to matching eight whole patterns.')]),
-
-  'captions': lesson('signals',
-    'A spoken word can be recognized by comparing its sound sequence with known recordings.',
-    [
-      ['Match a familiar word', 'Choose hello and play it. The matcher compares short sequences of frequency features with four stored word recordings. Smaller distance means a closer match.'],
-      ['Change its timing', 'Adjust Playback speed. Dynamic time warping aligns similar parts even when they occur at different times, so equal-length recordings are not required.'],
-      ['Obscure the sound', 'Increase Added noise. Compare the selected word with the “Heard” result and the ranked distances; the matcher still must choose one of its four labels.'],
-    ],
-    'Matching acoustic sequences does not require predicting language. This demo knows only hello, open, stop, and yes, all from one synthetic voice.',
-    ['sound-alerts', 'Compare a word sequence with the overall shape of a sound event.'],
-    [source('alignment', 'Explains how dynamic time warping aligns two sequences. That alignment is the central comparison step in this four-word recognizer.')]),
-
-  'separate-music': lesson('signals',
-    'A song mixes several sounds together; source separation tries to estimate those parts from the mixture.',
-    [
-      ['Hear the mixture', 'Keep Bass, Lead, and Drums selected and play the mix. Their waveforms add into one signal.'],
-      ['Listen to one part', 'Turn off Lead and Drums, then play again. The remaining bass makes one contribution to the combined signal audible on its own.'],
-      ['Rebuild the song', 'Bring the other parts back one at a time. This demonstrates what separated outputs are useful for, but the parts here were generated separately and are already known.'],
-    ],
-    'Removing a known track is easy; recovering unknown sources from one recording is the learning problem. This player demonstrates the input and target output, not that inference.',
-    ['voice-isolation', 'Hear an actual filter estimate a cleaner recording.'],
-    [source('separation', 'Runs a trained Hybrid Demucs model to estimate stems from mixed audio. This local illustration mixes and solos known synthetic stems instead.')]),
-
-  'movement': lesson('vision',
-    'Body landmarks can turn a pose into a simple game action.',
-    [
-      ['Move one joint', 'Raise your right arm using the slider. The generated wrist location changes along with the pose drawing.'],
-      ['Turn a pose into a command', 'The observed landmarks are compared with Arms down, Arm halfway, and Arm raised examples. The closest label chooses one of three paddle heights.'],
-      ['Add measurement error', 'Raise Landmark noise and choose New observation. The intended pose stays the same, but a noisy observation can produce a different action.'],
-    ],
-    'A pose-based game has several stages: find joints, recognize a movement, and map it to an action. This demo generates the joints and implements the last two stages.',
-    ['follow-subject', 'Compare body structure with tracking one position over time.'],
-    [source('pose', 'Documents detecting body landmarks from images or video. This demo starts from generated landmarks and never uses a camera.')]),
-
-  'crowds': lesson('signals',
-    'A crowd forecast estimates attendance from patterns associated with the day, weather, and hour.',
-    [
-      ['Compare visiting hours', 'Move Visit hour across the day. The synthetic data includes a midday peak, and the selected hour changes the displayed visitor estimate.'],
-      ['Change the context', 'Switch between Weekday and Weekend or increase Chance of rain. The curve shifts because those features have learned weights in the fitted model.'],
-      ['Ask what is missing', 'Imagine a concert nearby or an unexpected closure. There is no control or training feature for either, so the model cannot account for them.'],
-    ],
-    'A forecast is conditional on the information represented in its data. The visitor counts and uncertainty range here describe a generated example, not a real venue.',
-    ['arrival', 'See the same numerical prediction idea in a journey.'],
-    [source('regression', 'Explains fitting a numerical target from input features. The day, rain, and time relationships in this demo are synthetic.')]),
+  "next-song": {
+    "implementation": "demos/learning.js",
+    "sources": [
+      {
+        "title": "Content-based filtering",
+        "publisher": "Google Machine Learning",
+        "url": "https://developers.google.com/machine-learning/recommendation/content-based/basics",
+        "description": "Explains matching item features to a user’s preferences. This demo uses feature distance; the lesson’s example uses a dot product."
+      }
+    ]
+  },
+  "photo-groups": {
+    "implementation": "demos/learning.js",
+    "sources": [
+      {
+        "title": "Hierarchical clustering",
+        "publisher": "scikit-learn",
+        "url": "https://scikit-learn.org/stable/modules/clustering.html#hierarchical-clustering",
+        "description": "Describes distance-based grouping and linkage. This demo forms connected groups at one distance threshold, using authored image features."
+      }
+    ]
+  },
+  "faster-route": {
+    "implementation": "demos/planning.js",
+    "sources": [
+      {
+        "title": "Informed search and A*",
+        "publisher": "UC Berkeley · CS 188",
+        "url": "https://inst.eecs.berkeley.edu/~cs188/textbook/search/informed.html",
+        "description": "Explains the A* priority rule and the conditions under which its route is optimal. The local demo implements that search on a small grid."
+      }
+    ]
+  },
+  "handwriting": {
+    "implementation": "demos/learning.js",
+    "sources": [
+      {
+        "title": "Nearest neighbors",
+        "publisher": "scikit-learn",
+        "url": "https://scikit-learn.org/stable/modules/neighbors.html",
+        "description": "Explains classification by nearby labeled examples. Here the examples are ten fixed 5 × 7 digit templates."
+      }
+    ]
+  },
+  "spam": {
+    "implementation": "demos/learning.js",
+    "sources": [
+      {
+        "title": "Multinomial Naive Bayes",
+        "publisher": "scikit-learn",
+        "url": "https://scikit-learn.org/stable/modules/naive_bayes.html#multinomial-naive-bayes",
+        "description": "Describes the word-count model and smoothing used in multinomial Naive Bayes. The local version starts with six labeled messages."
+      }
+    ]
+  },
+  "voice-isolation": {
+    "implementation": "demos/signals.js",
+    "sources": [
+      {
+        "title": "DeepFilterNet",
+        "publisher": "Schröter and collaborators",
+        "url": "https://github.com/Rikorose/DeepFilterNet",
+        "description": "An actual neural speech-enhancement project. It provides broader context; this page runs a small spectral filter, not DeepFilterNet."
+      }
+    ]
+  },
+  "sound-alerts": {
+    "implementation": "demos/signals.js",
+    "sources": [
+      {
+        "title": "Audio classification",
+        "publisher": "Google MediaPipe",
+        "url": "https://developers.google.com/edge/mediapipe/solutions/audio/audio_classifier",
+        "description": "Documents trained audio classifiers and their category outputs. This demo illustrates the task with three acoustic templates."
+      }
+    ]
+  },
+  "odd-purchase": {
+    "implementation": "demos/signals.js",
+    "sources": [
+      {
+        "title": "Novelty and outlier detection",
+        "publisher": "scikit-learn",
+        "url": "https://scikit-learn.org/stable/modules/outlier_detection.html",
+        "description": "Introduces anomaly detection and neighborhood-based methods. This demo uses mean neighbor distance, not Isolation Forest or Local Outlier Factor."
+      }
+    ]
+  },
+  "similar-products": {
+    "implementation": "demos/learning.js",
+    "sources": [
+      {
+        "title": "Nearest neighbors",
+        "publisher": "scikit-learn",
+        "url": "https://scikit-learn.org/stable/modules/neighbors.html",
+        "description": "Explains searching a feature space for nearby examples. Here you edit the two features directly rather than extracting them from a photograph."
+      }
+    ]
+  },
+  "plant": {
+    "implementation": "demos/learning.js",
+    "sources": [
+      {
+        "title": "Nearest neighbors",
+        "publisher": "scikit-learn",
+        "url": "https://scikit-learn.org/stable/modules/neighbors.html",
+        "description": "Provides the nearest-example classification principle. The leaf features and labels in this demo are authored illustrations."
+      }
+    ]
+  },
+  "follow-subject": {
+    "implementation": "demos/vision.js",
+    "sources": [
+      {
+        "title": "Object detection and tracking",
+        "publisher": "Google ML Kit",
+        "url": "https://developers.google.com/ml-kit/vision/object-detection",
+        "description": "Shows detection and tracking as parts of a real vision pipeline. The local demo uses a simple predict-and-correct motion filter with simulated observations."
+      }
+    ]
+  },
+  "remove-background": {
+    "implementation": "demos/vision.js",
+    "sources": [
+      {
+        "title": "Image segmentation",
+        "publisher": "Google MediaPipe",
+        "url": "https://developers.google.com/edge/mediapipe/solutions/vision/image_segmenter",
+        "description": "Describes models that classify image regions and pixels. This example uses intensity matching on a generated silhouette rather than a trained segmentation network."
+      }
+    ]
+  },
+  "restore-photo": {
+    "implementation": "demos/generative.js",
+    "sources": [
+      {
+        "title": "Inpainting",
+        "publisher": "Hugging Face Diffusers",
+        "url": "https://huggingface.co/docs/diffusers/using-diffusers/inpaint",
+        "description": "Explains image-and-mask inputs for modern inpainting. This demo uses eight stored patterns to expose the ambiguity, not a diffusion network."
+      }
+    ]
+  },
+  "best-shot": {
+    "implementation": "demos/learning.js",
+    "sources": [
+      {
+        "title": "Choosing a scoring objective",
+        "publisher": "Google Machine Learning",
+        "url": "https://developers.google.com/machine-learning/recommendation/dnn/scoring",
+        "description": "Explains why a scoring objective changes what a recommendation system favors. It provides the ranking principle, not a photo-quality model used here."
+      }
+    ]
+  },
+  "receipt": {
+    "implementation": "demos/vision.js",
+    "sources": [
+      {
+        "title": "Text recognition",
+        "publisher": "Google ML Kit",
+        "url": "https://developers.google.com/ml-kit/vision/text-recognition/v2",
+        "description": "Documents text detection, recognition, and structured results in ML Kit. This small example only matches pre-separated digit images."
+      }
+    ]
+  },
+  "parking": {
+    "implementation": "demos/vision.js",
+    "sources": [
+      {
+        "title": "Nearest neighbors",
+        "publisher": "scikit-learn",
+        "url": "https://scikit-learn.org/stable/modules/neighbors.html",
+        "description": "Explains classification using nearby examples. This occupancy demo uses one intensity feature and known bay boundaries."
+      }
+    ]
+  },
+  "arrival": {
+    "implementation": "demos/signals.js",
+    "sources": [
+      {
+        "title": "Linear regression",
+        "publisher": "scikit-learn",
+        "url": "https://scikit-learn.org/stable/modules/linear_model.html#ordinary-least-squares",
+        "description": "Explains fitting a numerical relationship to observations. This demo fits 90 generated journeys."
+      },
+      {
+        "title": "Traffic prediction with graph neural networks",
+        "publisher": "Google DeepMind · 2020",
+        "url": "https://deepmind.google/blog/traffic-prediction-with-advanced-graph-neural-networks/",
+        "description": "A 2020 account of graph neural networks for Google Maps ETAs. It documents the broader application, not the linear model running here."
+      }
+    ]
+  },
+  "electricity": {
+    "implementation": "demos/signals.js",
+    "sources": [
+      {
+        "title": "Linear regression",
+        "publisher": "scikit-learn",
+        "url": "https://scikit-learn.org/stable/modules/linear_model.html#ordinary-least-squares",
+        "description": "Explains the fitted numerical model used here. The household data, temperature relationship, and displayed range are synthetic."
+      }
+    ]
+  },
+  "water-leak": {
+    "implementation": "demos/signals.js",
+    "sources": [
+      {
+        "title": "Cumulative sum control charts",
+        "publisher": "NIST Engineering Statistics Handbook",
+        "url": "https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc323.htm",
+        "description": "Explains cumulative change detection. This demo uses a simplified capped accumulation rule on synthetic hourly readings."
+      }
+    ]
+  },
+  "temperature": {
+    "implementation": "demos/planning.js",
+    "sources": [
+      {
+        "title": "Model-free learning and Q-learning",
+        "publisher": "UC Berkeley · CS 188",
+        "url": "https://inst.eecs.berkeley.edu/~cs188/textbook/rl/mfl.html",
+        "description": "Explains learning action values from rewards. This controller uses tabular Q-learning in a small simulated room."
+      }
+    ]
+  },
+  "deliveries": {
+    "implementation": "demos/planning.js",
+    "sources": [
+      {
+        "title": "The traveling salesperson problem",
+        "publisher": "Google OR-Tools",
+        "url": "https://developers.google.com/optimization/routing/tsp",
+        "description": "Defines the traveling salesperson problem and demonstrates route optimization. This local solver searches the small tour exactly; it does not run OR-Tools."
+      }
+    ]
+  },
+  "laundry": {
+    "implementation": "demos/planning.js",
+    "sources": [
+      {
+        "title": "Constraint optimization",
+        "publisher": "Google OR-Tools",
+        "url": "https://developers.google.com/optimization/cp",
+        "description": "Explains finding combinations that satisfy constraints, with scheduling as an application. This demo runs its own small backtracking solver."
+      }
+    ]
+  },
+  "small-room": {
+    "implementation": "demos/planning.js",
+    "sources": [
+      {
+        "title": "Solving constraint satisfaction problems",
+        "publisher": "UC Berkeley · CS 188",
+        "url": "https://inst.eecs.berkeley.edu/~cs188/textbook/csp/solving.html",
+        "description": "Explains revisiting earlier choices when a constraint cannot be satisfied. The room geometry and furniture rules are local teaching examples."
+      }
+    ]
+  },
+  "suitcase": {
+    "implementation": "demos/planning.js",
+    "sources": [
+      {
+        "title": "Solving constraint satisfaction problems",
+        "publisher": "UC Berkeley · CS 188",
+        "url": "https://inst.eecs.berkeley.edu/~cs188/textbook/csp/solving.html",
+        "description": "Explains searching assignments and undoing choices that block later ones. Here the assignments are item positions and rotations."
+      }
+    ]
+  },
+  "pantry": {
+    "implementation": "demos/planning.js",
+    "sources": [
+      {
+        "title": "State spaces and search problems",
+        "publisher": "UC Berkeley · CS 188",
+        "url": "https://inst.eecs.berkeley.edu/~cs188/textbook/search/state.html",
+        "description": "Introduces actions, states, and goals in planning. This example performs prerequisite checking over a fixed plan library; it does not search for new recipes."
+      }
+    ]
+  },
+  "recycling": {
+    "implementation": "demos/learning.js",
+    "sources": [
+      {
+        "title": "Nearest neighbors",
+        "publisher": "scikit-learn",
+        "url": "https://scikit-learn.org/stable/modules/neighbors.html",
+        "description": "Explains the recognition stage used here. The disposal policies are authored rules and are not taken from this reference."
+      }
+    ]
+  },
+  "vacuum": {
+    "implementation": "demos/planning.js",
+    "sources": [
+      {
+        "title": "Model-free learning and Q-learning",
+        "publisher": "UC Berkeley · CS 188",
+        "url": "https://inst.eecs.berkeley.edu/~cs188/textbook/rl/mfl.html",
+        "description": "Explains Q-learning through rewards and action values. The local room is a small deterministic grid, not a commercial robot model."
+      }
+    ]
+  },
+  "board-game": {
+    "implementation": "demos/planning.js",
+    "sources": [
+      {
+        "title": "Minimax",
+        "publisher": "UC Berkeley · CS 188",
+        "url": "https://inst.eecs.berkeley.edu/~cs188/textbook/games/minimax.html",
+        "description": "Explains adversarial search and choosing moves against an optimal opponent. This demo implements minimax on tic-tac-toe."
+      }
+    ]
+  },
+  "puzzle": {
+    "implementation": "demos/planning.js",
+    "sources": [
+      {
+        "title": "Solving constraint satisfaction problems",
+        "publisher": "UC Berkeley · CS 188",
+        "url": "https://inst.eecs.berkeley.edu/~cs188/textbook/csp/solving.html",
+        "description": "Explains systematic constraint search and backing out of dead ends. The local puzzle uses the same idea on a 4 × 4 board."
+      }
+    ]
+  },
+  "game-character": {
+    "implementation": "demos/planning.js",
+    "sources": [
+      {
+        "title": "Model-free learning and Q-learning",
+        "publisher": "UC Berkeley · CS 188",
+        "url": "https://inst.eecs.berkeley.edu/~cs188/textbook/rl/mfl.html",
+        "description": "Explains learning long-term action values through experience. This demo uses tabular Q-learning with explicit goal and hazard rewards."
+      }
+    ]
+  },
+  "image-noise": {
+    "implementation": "demos/generative.js",
+    "sources": [
+      {
+        "title": "Denoising Diffusion Probabilistic Models",
+        "publisher": "Ho, Jain and Abbeel · 2020",
+        "url": "https://hojonathanho.github.io/diffusion/",
+        "description": "The authors’ project page for denoising diffusion models. The local eight-pattern process illustrates iterative denoising without implementing the paper’s neural network."
+      }
+    ]
+  },
+  "upscale": {
+    "implementation": "demos/generative.js",
+    "sources": [
+      {
+        "title": "Example-Based Super-Resolution",
+        "publisher": "Freeman, Jones and Pasztor · 2002",
+        "url": "https://people.csail.mit.edu/billf/publications/Example-Based_Super_Resolution.pdf",
+        "description": "Original research on estimating missing detail from example image patches. This demo reduces the idea to matching eight whole patterns."
+      }
+    ]
+  },
+  "captions": {
+    "implementation": "demos/signals.js",
+    "sources": [
+      {
+        "title": "Dynamic time warping",
+        "publisher": "Meinard Müller · International Audio Laboratories",
+        "url": "https://www.audiolabs-erlangen.de/resources/MIR/FMP/C3/C3S2_DTWbasic.html",
+        "description": "Explains how dynamic time warping aligns two sequences. That alignment is the central comparison step in this four-word recognizer."
+      }
+    ]
+  },
+  "separate-music": {
+    "implementation": "demos/signals.js",
+    "sources": [
+      {
+        "title": "Music source separation with Hybrid Demucs",
+        "publisher": "PyTorch Audio",
+        "url": "https://docs.pytorch.org/audio/stable/tutorials/hybrid_demucs_tutorial.html",
+        "description": "Runs a trained Hybrid Demucs model to estimate stems from mixed audio. This local illustration mixes and solos known synthetic stems instead."
+      }
+    ]
+  },
+  "movement": {
+    "implementation": "demos/vision.js",
+    "sources": [
+      {
+        "title": "Pose landmarks",
+        "publisher": "Google MediaPipe",
+        "url": "https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker",
+        "description": "Documents detecting body landmarks from images or video. This demo starts from generated landmarks and never uses a camera."
+      }
+    ]
+  },
+  "crowds": {
+    "implementation": "demos/signals.js",
+    "sources": [
+      {
+        "title": "Linear regression",
+        "publisher": "scikit-learn",
+        "url": "https://scikit-learn.org/stable/modules/linear_model.html#ordinary-least-squares",
+        "description": "Explains fitting a numerical target from input features. The day, rain, and time relationships in this demo are synthetic."
+      }
+    ]
+  }
 };
