@@ -1,0 +1,61 @@
+{
+  "voice": "Samantha (English (US))",
+  "generator": "macOS say, using the installed voice; converted with afconvert",
+  "clips": [
+    {
+      "file": "hello.wav",
+      "text": "hello",
+      "seconds": 0.6132,
+      "sampleRate": 16000,
+      "channels": 1,
+      "format": "PCM signed 16-bit little-endian WAV",
+      "peak": 0.82,
+      "rms": 0.1684,
+      "synthetic": true
+    },
+    {
+      "file": "open.wav",
+      "text": "open",
+      "seconds": 0.5259,
+      "sampleRate": 16000,
+      "channels": 1,
+      "format": "PCM signed 16-bit little-endian WAV",
+      "peak": 0.82,
+      "rms": 0.138,
+      "synthetic": true
+    },
+    {
+      "file": "stop.wav",
+      "text": "stop",
+      "seconds": 0.5431,
+      "sampleRate": 16000,
+      "channels": 1,
+      "format": "PCM signed 16-bit little-endian WAV",
+      "peak": 0.82,
+      "rms": 0.1327,
+      "synthetic": true
+    },
+    {
+      "file": "yes.wav",
+      "text": "yes",
+      "seconds": 0.5496,
+      "sampleRate": 16000,
+      "channels": 1,
+      "format": "PCM signed 16-bit little-endian WAV",
+      "peak": 0.82,
+      "rms": 0.1662,
+      "synthetic": true
+    },
+    {
+      "file": "voice-phrase.wav",
+      "text": "You can hear my voice through the noise.",
+      "seconds": 1.8634,
+      "sampleRate": 16000,
+      "channels": 1,
+      "format": "PCM signed 16-bit little-endian WAV",
+      "peak": 0.82,
+      "rms": 0.1798,
+      "synthetic": true
+    }
+  ]
+}

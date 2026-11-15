@@ -1,0 +1,21 @@
+import{catalogue,refs}from'./catalogue.js';
+import{drawing}from'./figures.js';
+import{demos}from'./registry.js';
+import{esc}from'./core.js';
+const grid=document.querySelector('#exhibits'),announcer=document.querySelector('#announcer');
+const states=new Map();let current=null,panel=null,instance=null,columns=0;
+grid.innerHTML=catalogue.map((item,i)=>`<button class="exhibit" id="exhibit-${item.id}" data-exhibit="${item.id}" aria-expanded="false" aria-controls="demo-panel">${drawing(item.art,i)}<span class="exhibit-title">${esc(item.title)}</span></button>`).join('');
+const cells=[...grid.querySelectorAll('.exhibit')];
+function placePanel(){if(!panel)return;const n=getComputedStyle(grid).gridTemplateColumns.split(' ').length,index=catalogue.findIndex(e=>e.id===current),last=Math.min(cells.length-1,Math.floor(index/n)*n+n-1);if(panel.previousElementSibling!==cells[last])cells[last].after(panel);columns=n;}
+function close(restore=true){if(!current)return;const id=current;states.set(id,structuredClone(instance?.state??{}));instance?.destroy();instance=null;panel?.remove();panel=null;current=null;cells.forEach(c=>c.setAttribute('aria-expanded','false'));if(restore)document.getElementById(`exhibit-${id}`)?.focus({preventScroll:false});document.title='Everyday AI';}
+function open(id,focus=true){const entry=catalogue.find(e=>e.id===id);if(!entry){close(false);return;}close(false);current=id;const cell=document.getElementById(`exhibit-${id}`);cell.setAttribute('aria-expanded','true');panel=document.createElement('section');panel.id='demo-panel';panel.className='demo-panel';panel.setAttribute('aria-labelledby','demo-title');panel.innerHTML=`<header class="panel-header"><h2 id="demo-title" tabindex="-1">${esc(entry.title)}</h2><button class="close-button" aria-label="Close demo">Close</button></header><div class="demo-body"></div><div class="explanation"></div>`;placePanel();panel.querySelector('.close-button').addEventListener('click',()=>navigate(null));try{instance=demos[id](panel.querySelector('.demo-body'),states.get(id));instance.onChange=s=>states.set(id,structuredClone(s));const about=instance.about,ref=refs[entry.source];panel.querySelector('.explanation').innerHTML=`<details class="how"><summary>How it works</summary><div class="how-content"><h3>${esc(about.method)}</h3><p>${esc(about.text)}</p><p>${esc(about.limitation)}</p>${ref?`<p><a href="${esc(ref[1])}" target="_blank" rel="noopener noreferrer">${esc(ref[0])} ↗</a></p>`:''}<p class="caption">${entry.status==='Possible application'?'An everyday application proposed for exploration.':'A teaching example of the broader task.'} The reference describes the field or a documented application; this demo uses the model described above.</p></div></details>`;}catch(error){panel.querySelector('.demo-body').innerHTML='<p role="alert" class="error">This demo could not open. Please reload and try again.</p>';console.error(error);}document.title=`${entry.title} · Everyday AI`;announcer.textContent=`Opened ${entry.title}`;if(focus){panel.querySelector('h2').focus({preventScroll:true});panel.scrollIntoView({block:'nearest',behavior:'instant'});}}
+function navigate(id){if(id===current)id=null;history.pushState(null,'',id?`#${id}`:location.pathname+location.search);id?open(id):close();}
+grid.addEventListener('click',e=>{const cell=e.target.closest('[data-exhibit]');if(cell)navigate(cell.dataset.exhibit);});
+document.querySelector('.site-header a').addEventListener('click',e=>{e.preventDefault();if(current)navigate(null);window.scrollTo({top:0,behavior:'instant'});});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&current){e.preventDefault();navigate(null);}});
+window.addEventListener('popstate',()=>{const id=location.hash.slice(1);id?open(id):close();});
+window.addEventListener('hashchange',()=>{const id=location.hash.slice(1);if(id!==current)(id?open(id):close());});
+new ResizeObserver(()=>{const n=getComputedStyle(grid).gridTemplateColumns.split(' ').length;if(n!==columns)placePanel();}).observe(grid);
+window.addEventListener('pagehide',()=>instance?.destroy());
+window.addEventListener('pageshow',event=>{if(event.persisted&&current)open(current,false);});
+if(location.hash)open(location.hash.slice(1),false);
