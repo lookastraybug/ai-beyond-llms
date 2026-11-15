@@ -1,13 +1,14 @@
 import { catalogue } from './catalogue.js';
 import { lessons } from './lessons.js';
 import { concepts } from './concepts.js';
+import { mechanisms } from './mechanisms.js';
 import { drawing } from './figures.js';
 import { demos } from './registry.js';
 import { esc } from './core.js';
 
 const grid = document.querySelector('#exhibits');
 const announcer = document.querySelector('#announcer');
-const states = new Map(), histories = new Map();
+const states = new Map(), histories = new Map(), selections = new Map();
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let current = null, panel = null, instance = null, columns = 0;
 const flipIcon = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M15.5 7a6 6 0 1 0 .3 5M15.5 3.5V7H12"/></svg>';
@@ -18,12 +19,31 @@ grid.innerHTML = catalogue.map((item, index) => `
   </button>`).join('');
 const cells = [...grid.querySelectorAll('.exhibit')];
 
+function cardHeader(title, back = false) {
+  return `<header class="panel-header"><h2 id="${back?'mechanism-title':'demo-title'}" tabindex="-1">${esc(title)}</h2><div class="panel-actions"><button class="flip-button" type="button" aria-label="${back?'Return to the example':'See how this example works'}">${flipIcon}<span>${back?'Try it':'How it works'}</span></button><button class="close-button" aria-label="Close example"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div></header>`;
+}
+
 function backContent(entry, about) {
   const concept = concepts[entry.id], lesson = lessons[entry.id];
-  return `<div class="concept-lead"><h3>${esc(concept.name)}</h3><p>${esc(concept.what)}</p></div>
-    <ol class="model-flow">${concept.how.map(stage => `<li><h4>${esc(stage.title)}</h4><p>${esc(stage.text)}</p></li>`).join('')}</ol>
+  return `<div class="mechanism-view" role="group" aria-label="Current calculation" aria-description="${esc(concept.what)}"></div>
     <p class="model-caveat">${esc(concept.caveat ?? about.limitation)}</p>
     <footer class="references"><span class="reference-label">Sources</span>${lesson.sources.map((source,index) => `<a href="${esc(source.url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(source.title)}" title="${esc(source.title)} — ${esc(source.description)}"><span class="source-name">${esc(source.title)} ↗</span><span class="source-number">${index+1} ↗</span></a>`).join('')}<a href="https://github.com/lookastraybug/ai-beyond-llms/blob/main/dist/${esc(lesson.implementation)}" target="_blank" rel="noopener noreferrer">Demo source ↗</a></footer>`;
+}
+
+function updateMechanism() {
+  if (!instance || !panel) return;
+  const host=panel.querySelector('.mechanism-view');
+  if (!host) return;
+  const content=host.closest('.card-content'),scroll=content.scrollTop;
+  const active=host.contains(document.activeElement)?document.activeElement.closest('[data-inspect]'):null;
+  const index=active?[...host.querySelectorAll('[data-inspect]')].indexOf(active):-1;
+  const key=active?.dataset.inspect;
+  host.innerHTML=mechanisms[current](instance,selections.get(current));
+  if(active) {
+    const controls=[...host.querySelectorAll('[data-inspect]')];
+    (controls.find(node=>node.dataset.inspect===key)??controls[index])?.focus({preventScroll:true});
+  }
+  content.scrollTop=scroll;
 }
 
 function close({ restore = true, animate = false } = {}) {
@@ -55,14 +75,15 @@ function close({ restore = true, animate = false } = {}) {
 
 function flip(animate) {
   const back = panel.dataset.side !== 'back';
-  instance.stopPlayback?.(); instance.render();
+  instance?.stopPlayback?.(); instance?.render();
+  if (back) updateMechanism();
   const frontFace = panel.querySelector('.card-front'), backFace = panel.querySelector('.card-back');
   panel.classList.toggle('instant', !animate || reduceMotion.matches);
   panel.dataset.side = back ? 'back' : 'front';
   frontFace.inert = back; backFace.inert = !back;
   frontFace.setAttribute('aria-hidden', String(back)); backFace.setAttribute('aria-hidden', String(!back));
-  panel.querySelector('.flip-button span').textContent = back ? 'Try it' : 'How it works';
-  panel.querySelector('.flip-button').setAttribute('aria-pressed', String(back));
+  panel.setAttribute('aria-labelledby',back?'mechanism-title':'demo-title');
+  (back?backFace:frontFace).querySelector('.flip-button').focus({preventScroll:true});
   announcer.textContent = back ? 'How this example works' : 'Interactive example';
 }
 
@@ -77,13 +98,14 @@ function open(id, { animate = false } = {}) {
   panel.id = 'demo-panel'; panel.className = 'demo-panel'; panel.dataset.side = 'front';
   panel.classList.toggle('instant', !animate || reduceMotion.matches);
   panel.setAttribute('aria-labelledby', 'demo-title');
-  panel.innerHTML = `<header class="panel-header"><h2 id="demo-title" tabindex="-1">${esc(entry.title)}</h2><div class="panel-actions"><button class="flip-button" type="button" aria-pressed="false" aria-controls="card-back">${flipIcon}<span>How it works</span></button><button class="close-button" aria-label="Close example"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div></header><div class="card-scene"><div class="card-turn"><section class="card-face card-front" aria-label="Interactive example"><div class="demo-body"></div><footer class="demo-footer"><button class="reset-button" type="button" data-tool="reset">Reset</button></footer></section><section class="card-face card-back" id="card-back" aria-label="How it works" aria-hidden="true" inert></section></div></div>`;
+  panel.innerHTML = `<div class="card-scene"><div class="card-turn"><section class="card-face card-front" aria-label="Interactive example">${cardHeader(entry.title)}<div class="card-content"><div class="demo-body"></div><footer class="demo-footer"><button class="reset-button" type="button" data-tool="reset">Reset</button></footer></div></section><section class="card-face card-back" id="card-back" aria-label="How it works" aria-hidden="true" inert>${cardHeader(concepts[id].name,true)}<div class="card-content"></div></section></div></div>`;
   document.body.append(panel);
   try {
     instance = demos[id](panel.querySelector('.demo-body'), states.get(id));
     instance.history = structuredClone(histories.get(id) ?? []);
     instance.onChange = state => states.set(id, structuredClone(state));
-    panel.querySelector('.card-back').innerHTML = backContent(entry, instance.about);
+    panel.querySelector('.card-back .card-content').innerHTML = backContent(entry, instance.about);
+    instance.onRender=()=>{if(panel?.dataset.side==='back')updateMechanism();};
   } catch (error) {
     panel.querySelector('.demo-body').innerHTML = '<p role="alert" class="error">This example could not open. Please reload and try again.</p>';
     console.error(error);
@@ -96,7 +118,11 @@ function open(id, { animate = false } = {}) {
     if (card !== panel) return;
     if (event.target.closest('.close-button') || pressedBackdrop && event.target===panel && outside(event)) { navigate(null,event.detail>0); return; }
     if (event.target.closest('.flip-button')) { flip(event.detail>0); return; }
-    if (event.target.closest('[data-tool="reset"]')) instance?.reset();
+    if (event.target.closest('[data-tool="reset"]')) { selections.delete(current); instance?.reset(); return; }
+    const inspect=event.target.closest('[data-inspect]');
+    if(inspect) {
+      selections.set(current,inspect.dataset.inspect); updateMechanism();
+    }
   });
   panel.addEventListener('cancel', event => { event.preventDefault(); if (card === panel) navigate(null); });
   document.documentElement.classList.add('card-open');

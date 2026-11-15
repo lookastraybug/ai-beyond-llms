@@ -152,10 +152,11 @@ export class Demo {
     if (event.type === 'focusout') { this._inputKey = null; return; }
     if (control && (event.type === 'input' || (event.type === 'change' && control.tagName === 'SELECT'))) {
       if (event.type === 'input' && control.tagName === 'SELECT') return;
-      this.stopPlayback?.();
-      const previous = structuredClone(this.state);
       const key = control.dataset.param;
       const value = control.type === 'checkbox' ? control.checked : ['range', 'number'].includes(control.type) ? Number(control.value) : control.value;
+      // Stopping playback may render the old state back into this control.
+      this.stopPlayback?.();
+      const previous = structuredClone(this.state);
       this.state[key] = value;
       this.param?.(key, value);
       if (this._inputKey !== key) this.remember(previous);
@@ -182,6 +183,7 @@ export class Demo {
       const template = document.createElement('template');
       template.innerHTML = this.view(this.state, this);
       reconcile(this.root, template.content);
+      this.onRender?.();
       if (key) {
         const element = [...this.root.querySelectorAll('[data-key]')].find(node => node.dataset.key === key);
         element?.focus({ preventScroll: true });

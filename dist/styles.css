@@ -225,15 +225,6 @@ html.card-open { overflow: hidden; }
 .demo-footer { margin-top: 18px; display: flex; justify-content: flex-start; }
 .reset-button { border: 0; background: transparent; color: var(--blue); font: 12px/1.4 var(--mono); padding: 6px 10px; min-height: 44px; margin-left: -10px; }
 .card-back { transform: rotateY(180deg); padding: 28px; display: flex; flex-direction: column; gap: 24px; }
-.concept-lead { display: grid; grid-template-columns: minmax(200px,.72fr) minmax(0,1.5fr); gap: 32px; align-items: start; }
-.concept-lead h3 { font: 400 29px/1.2 var(--serif); letter-spacing: -.4px; margin: 0; }
-.card-back p { margin: 0; font: 15px/1.65 var(--sans); color: #4c5468; text-wrap: pretty; }
-.model-flow { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); list-style: none; counter-reset: model; padding: 0; margin: 0; border: 1px solid #c8d1e8; background: var(--paper); }
-.model-flow li { position: relative; padding: 24px; counter-increment: model; }
-.model-flow li+li { border-left: 1px solid #c8d1e8; }
-.model-flow li::before { content: '0' counter(model); display: block; font: 11px/1.5 var(--mono); color: var(--blue); margin-bottom: 20px; }
-.model-flow h4 { font: 400 20px/1.3 var(--serif); margin: 0 0 12px; }
-.card-back .model-flow p { font-size: 14px; }
 .card-back .model-caveat { max-width: 85ch; font-size: 14px; }
 .references { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; margin-top: auto; padding-top: 10px; border-top: 1px solid #c8d1e8; }
 .references a { display: inline-flex; align-items: center; min-height: 44px; font: 12px/1.5 var(--sans); text-decoration-color: #bac3eb; }
@@ -263,12 +254,6 @@ select { appearance: none; padding-right: 36px; background-image: url("data:imag
   .card-front,.card-back { padding: 24px; }
   .demo-layout { grid-template-columns: 1fr; gap: 24px; }
   .demo-body { align-content: start; }
-  .concept-lead { grid-template-columns: 1fr; gap: 12px; }
-  .model-flow { grid-template-columns: 1fr; }
-  .model-flow li { padding: 20px 22px 20px 58px; }
-  .model-flow li::before { position: absolute; top: 24px; left: 20px; }
-  .model-flow li+li { border-left: 0; border-top: 1px solid #c8d1e8; }
-  .model-flow h4 { margin-bottom: 6px; }
 }
 @media(max-width:480px) {
   .demo-panel { inset: max(12px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left)); width: auto; height: auto; border-radius: 8px; }
@@ -282,20 +267,12 @@ select { appearance: none; padding-right: 36px; background-image: url("data:imag
   .card-front { padding: 20px 16px; }
   .card-back { padding: 16px; }
   .card-back { gap: 16px; }
-  .concept-lead h3 { font-size: 26px; }
-  .card-back p { font-size: 14px; line-height: 1.55; }
-  .model-flow li { padding: 14px 14px 14px 42px; }
-  .model-flow li::before { top: 18px; left: 14px; }
-  .model-flow h4 { font-size: 18px; }
-  .card-back .model-flow p,.card-back .model-caveat { font-size: 13px; }
   .references { gap: 4px 12px; padding-top: 6px; }
   .references a { min-width: 36px; justify-content: center; }
   .reference-label,.source-number { display: inline; }
   .source-name { display: none; }
 }
 
-.model-flow li:not(:last-child)::after { content: "→"; position: absolute; right: -10px; top: 50%; width: 20px; text-align: center; background: var(--paper); color: var(--blue); font: 16px/20px var(--sans); z-index: 1; }
-@media(max-width:800px) { .model-flow li:not(:last-child)::after { content: "↓"; top: auto; right: auto; bottom: -10px; left: 18px; } }
 
 @media(pointer:coarse) { select,textarea,input[type=text],input[type=number] { font-size: 16px; } }
 
@@ -305,14 +282,8 @@ select { appearance: none; padding-right: 36px; background-image: url("data:imag
   .flip-button { width: 72px; }
   .card-front,.card-back { padding: 16px 12px; }
   .card-back { gap: 12px; }
-  .concept-lead { gap: 8px; }
-  .concept-lead h3 { font-size: 23px; }
-  .model-flow li { padding: 12px; }
-  .model-flow li::before,.model-flow li::after { display: none; }
-  .model-flow h4 { font-size: 17px; margin-bottom: 4px; }
 }
 .panel-header h2:focus { outline: none; }
 @media(max-width:360px) {
   .card-back { gap: 8px; }
-  .model-flow li { padding-block: 8px; }
 }

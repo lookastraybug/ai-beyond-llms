@@ -23,13 +23,13 @@ The application lives in `dist/`. Its JavaScript modules, original SVG illustrat
 
 ## Experience
 
-The page is a connected grid of 36 illustrated examples. Selecting a tile opens a focused, two-sided card over the grid. Its front is the working example; the **How it works** control at the top turns it over. The back explains the core idea in three connected steps, states the key limitation, and links to primary references and demo source. Turning back preserves the current inputs.
+The page is a connected grid of 36 illustrated examples. Selecting a tile opens a focused, two-sided card over the grid. Its front is the working example; the **How it works** control at the top turns it over. The back draws the actual calculation using the same inputs: pixel matches, feature distances, word counts, fitted contributions, search choices, or learned action values. Selecting a digit, candidate, or search step reveals its evidence without changing the example. A short limitation and primary references sit below the diagram. Turning back preserves the current inputs.
 
-The design uses a light paper surface, blue schematic drawings, serif titles, and restrained monospace controls. Grid rules connect across six, four, or two columns. Native controls provide keyboard access; range tracks show their current values. Drawing and wall painting follow a continuous pointer stroke. Keyboard undo restores a previous edit; Reset restores the initial example.
+The open card is one warm paper surface with a fine edge, subtle grain, and cast shadow. Examples and diagrams sit directly on it, without nested result panels. Blue schematic drawings, serif titles, and restrained monospace controls carry through both faces. Grid rules connect across six, four, or two columns. Native controls provide keyboard access; range tracks show their current values. Drawing and wall painting follow a continuous pointer stroke. Keyboard undo restores a previous edit; Reset restores the initial example.
 
 The native dialog keeps focus inside the card. Close, Escape, or a click outside returns to the originating tile without moving the grid. Browser Back and Forward preserve example inputs during the page session. A fragment such as `#handwriting` opens an example directly. Reloading starts fresh. Closing or flipping stops playback and timers.
 
-Pointer-triggered opening, closing, and flipping use short transitions. Keyboard actions and reduced-motion preferences skip the movement. Card dimensions and header controls remain stable when flipping. Each back uses roughly 90 words for its definition, mechanism, and caveat instead of a separate article. Small screens retain internal scrolling when the example or available viewport requires it.
+Pointer-triggered opening, closing, and flipping use short transitions. Keyboard actions and reduced-motion preferences skip the movement. The whole card turns, including its title and controls; its dimensions remain stable. The hidden face is inert and excluded from accessibility navigation. Diagram labels describe the computation, with the concept definition available to assistive technology. Small screens retain internal scrolling when the example or available viewport requires it.
 
 The collection has **36 examples, not 36 mutually exclusive kinds of AI**. It covers recognition, recommendation, clustering, acoustic matching, prediction, anomaly detection, search, constraints, reinforcement learning, and non-language image generation. Signal-processing illustrations and authored demonstrations are identified in their explanations.
 
@@ -39,7 +39,9 @@ The collection has **36 examples, not 36 mutually exclusive kinds of AI**. It co
 | --- | --- |
 | `dist/app.js` | Connected grid, native dialog, card flip, focus, history, session state |
 | `dist/catalogue.js` | Overview titles, artwork, and registry identifiers |
-| `dist/concepts/` | Concise definitions, three mechanism steps, and implementation caveats |
+| `dist/concepts/` | Model names, accessible definitions, and implementation caveats |
+| `dist/mechanisms/` | Live calculation diagrams drawn from each demo’s current state and computed evidence |
+| `dist/paper.css` | Single-surface card material and whole-card geometry |
 | `dist/lessons.js` | Primary references, source annotations, and implementation paths |
 | `dist/figures.js` | Original subject-specific schematic drawings |
 | `dist/core.js` | Controls, DOM reconciliation, pointer drawing, undo, reset, cleanup |
@@ -49,7 +51,7 @@ The collection has **36 examples, not 36 mutually exclusive kinds of AI**. It co
 | `dist/assets/asset-notes.md` | Audio provenance |
 | `tests/` | Algorithm correctness and evidence integrity |
 
-An exhibit needs a catalogue entry, registry factory, illustration, concept, and lesson references. Implement its controls with `Demo` and describe the exact local computation in `about.text` and `about.limitation`. The explanation must match the current controls. Keep source annotations precise about how the reference relates to this small demonstration. Pure computation should remain independently testable. Audio and timers need cleanup callbacks.
+An exhibit needs a catalogue entry, registry factory, illustration, concept, live mechanism renderer, and lesson references. Implement its controls with `Demo` and describe the exact local computation in `about.text` and `about.limitation`. The mechanism receives the current `Demo` instance and a separate inspection selection; it must reuse the actual model outputs or reproduce the identical computation. It must not mutate front-side input state. `Demo.onRender` refreshes an open back when asynchronous evidence arrives. Never invent measurements while audio is loading. Keep source annotations precise about how the reference relates to this small demonstration. Pure computation should remain independently testable. Audio and timers need cleanup callbacks.
 
 ## Teaching scope
 
@@ -67,11 +69,13 @@ Text and preferences stay in page memory. There is no analytics, upload, persist
 
 ## Findings and verification
 
-The review on 15 November 2026 found that adding a separate control for every layer made the experience harder to understand. Repeated introductions, model descriptions, scenario strips, and view switches competed with the examples. The current structure removes those layers. The example and its explanation occupy opposite faces of one card, without expanding the grid or adding a second navigation system.
+The review on 15 November 2026 found that adding a separate control for every layer made the experience harder to understand. Repeated introductions, model descriptions, scenario strips, and view switches competed with the examples. The current structure removes those layers. The example and its explanation occupy opposite faces of one card, without expanding the grid or adding a second navigation system. A second review found the static three-step backs too text-heavy and the nested result boxes too digital. The current backs instead expose the same computation visually on a single paper surface.
 
 The demos now expose useful cause and effect: teaching spam labels changes a separate message’s classification; different preference weights change rankings; restoration can produce a plausible wrong answer; forecasts respond to their measured inputs; an observation gap leaves tracking dependent on prediction; planning examples show constraints and choices.
 
-Automated checks cover shortest paths, tours, schedules, packing, game search, Sudoku, classification, regressions, learned policies, audio processing, and the integrity of displayed evidence. All 38 automated checks pass. Browser checks cover all 36 cards on both faces at 1440, 768, 390, and 320 px, with stable headers and no horizontal overflow or runtime errors. All backs fit without scrolling at 390 × 844. At 320 × 700, 29 backs need a short internal scroll of up to 52 px, mainly for sources. Additional checks verified continuous drawing, whole-stroke and slider undo, reset, native modal focus, preserved state through flips and browser Back, rapid flip reversal, audio failure recovery, and playback/timer cleanup. The interaction checks used installed Chromium through Playwright; physical-device Safari was not available.
+Automated checks cover shortest paths, tours, schedules, packing, game search, Sudoku, classification, regressions, learned policies, audio processing, and the integrity of displayed evidence. All **50 tests pass**. New checks verify that displayed word factors reconstruct the model weights, a denoising diagram matches its selected step, thermostat values choose the displayed action, acoustic alignment matches the classifier, and receipt inspection preserves recognition errors and downstream arithmetic.
+
+Browser checks cover all 36 cards on both faces at 1440, 768, 390, and 320 px, with no horizontal overflow or runtime errors. All backs fit at 390 × 844; narrow 320 × 700 screens retain internal scrolling, up to about 170 px. Additional checks cover preserved inputs, non-mutating diagram inspection, keyboard flipping and focus, reset and undo, browser Back, rapid flip reversal, reduced motion, asynchronous audio diagrams, and playback cleanup. Testing caught and fixed an input bug: a playback-stop render could restore the old control value before the new value was captured. The interaction checks use installed Chromium through Playwright; physical-device Safari was not available.
 
 The motion audit also corrected close-during-entry snapping, stale interactions during exit, reduced-motion hover, keyboard press animation, and toggle-color flashes. Batched drawing updates reduced a four-cell learned-policy stroke from 33.6 ms to a 21.5 ms median under 4× CPU slowdown, with one render per pointer movement. Phone laundry targets now transpose into person columns rather than squeeze ten hours across the screen.
 

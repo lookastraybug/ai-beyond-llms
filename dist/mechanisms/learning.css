@@ -1,0 +1,107 @@
+.mech-learning { --mech-faint: #c5ccec; color: var(--blue); min-width: 0; }
+.mech-learning .mech-flow { align-items: center; }
+.mech-learning figure { margin: 0; min-width: 0; }
+.mech-learning section { min-width: 0; }
+.mech-learning .mech-caption { margin: 10px 0 0; color: var(--muted); font: 12px/1.5 var(--sans); }
+.mech-learning .mech-equation { margin: 16px 0 0; font: 12px/1.65 var(--mono); overflow-wrap: anywhere; }
+.mech-learning .mech-value { margin: 0 0 16px; font: 24px/1.25 var(--serif); }
+.mech-learning .mech-meter { display: block; position: relative; height: 5px; min-width: 0; background: #e6eaf7; }
+.mech-learning .mech-meter i { display: block; height: 100%; background: currentColor; }
+.mech-learning :is(.mech-learning-rows,.mech-distance-list,.mech-class-scores) { display: grid; gap: 2px; margin-top: 10px; }
+.mech-learning :is(.mech-learning-row,.mech-distance-list>div,.mech-class-scores>div) { display: grid; grid-template-columns: minmax(90px,1fr) minmax(50px,1fr) 44px; align-items: center; gap: 12px; min-height: 38px; font: 12px/1.4 var(--sans); }
+.mech-learning .mech-learning-row { text-align: left; color: inherit; border: 0; border-radius: 0; background: transparent; padding: 0; min-height: 44px; }
+.mech-learning .mech-learning-row[aria-pressed=true] > span:first-child { text-decoration: underline; text-underline-offset: 5px; }
+.mech-learning :is(.mech-learning-row,.mech-distance-list>div,.mech-class-scores>div) > span:last-child { font: 11px/1.4 var(--mono); text-align: right; }
+.mech-learning .mech-feature-key { display: flex; flex-wrap: wrap; gap: 14px; font: 12px/1.4 var(--sans); margin: 20px 0; }
+.mech-learning .mech-feature-key span::before { content: ''; display: inline-block; width: 12px; height: 5px; background: currentColor; margin-right: 6px; vertical-align: middle; }
+.mech-learning .mech-feature-key span:nth-child(2)::before { opacity: .35; }
+.mech-learning .mech-feature-lines { display: grid; gap: 20px; }
+.mech-learning .mech-feature-lines > div { display: grid; grid-template-columns: 68px minmax(60px,1fr) 74px; align-items: center; gap: 12px; font: 12px/1.4 var(--sans); }
+.mech-learning .mech-feature-lines > div > span:last-child { font: 11px/1.4 var(--mono); text-align: right; }
+.mech-learning .mech-twin-bars { display: grid; gap: 5px; }
+.mech-learning .mech-twin-bars > :nth-child(2) i { opacity: .35; }
+.mech-learning .mech-feature-map { max-width: 330px; width: 100%; margin: auto; }
+.mech-learning .mech-feature-map > svg { width: 100%; height: auto; max-height: 245px; overflow: visible; }
+.mech-learning .mech-feature-map .mech-caption { display: flex; justify-content: space-between; gap: 14px; font-size: 11px; }
+.mech-learning .mech-group-list { display: grid; gap: 12px; margin: 20px 0; }
+.mech-learning .mech-group-list > div { display: grid; grid-template-columns: 24px 1fr; gap: 12px; align-items: center; }
+.mech-learning .mech-group-list > div > span:first-child { font: 11px/1.4 var(--mono); color: var(--muted); }
+.mech-learning .mech-group-list > div > span:last-child { display: flex; flex-wrap: wrap; gap: 8px; }
+.mech-learning .mech-group-list i { display: grid; place-items: center; width: 27px; height: 27px; font: normal 11px/1 var(--mono); border: 1px solid var(--mech-faint); border-radius: 50%; }
+.mech-learning .mech-message { font: 18px/1.5 var(--serif); margin: 0 0 22px; overflow-wrap: anywhere; }
+.mech-learning :is(.mech-counts,.mech-quality-table) { border-collapse: collapse; width: 100%; font: 12px/1.4 var(--sans); }
+.mech-learning :is(.mech-counts,.mech-quality-table) :is(th,td) { padding: 9px 8px; text-align: left; font-weight: 400; }
+.mech-learning :is(.mech-counts,.mech-quality-table) th:first-child { padding-left: 0; }
+.mech-learning :is(.mech-counts,.mech-quality-table) thead { border-bottom: 1px solid var(--rule); color: var(--muted); font-size: 11px; }
+.mech-learning :is(.mech-counts,.mech-quality-table) td { font: 11px/1.4 var(--mono); }
+.mech-learning :is(.mech-counts,.mech-quality-table) td > span:last-child { display: block; margin-top: 5px; }
+.mech-learning .mech-counts td:nth-child(3) .mech-meter i { opacity: .4; }
+.mech-learning .mech-quality-table tfoot { border-top: 1px solid var(--rule); }
+.mech-learning .mech-rule-lines { margin-top: 20px; }
+.mech-learning .mech-rule-lines p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin: 10px 0; font: 12px/1.5 var(--sans); }
+.mech-learning .mech-rule-lines strong { font: 12px/1.5 var(--mono); }
+.mech-learning .mech-weighted-rows { display: grid; }
+.mech-learning .mech-weighted-rows button { display: grid; grid-template-columns: 18px minmax(80px,1fr) 44px; align-items: center; gap: 12px; min-height: 44px; border: 0; background: transparent; padding: 0; color: inherit; font: 12px/1.4 var(--mono); text-align: left; }
+.mech-learning .mech-weighted-rows button > span:last-child { text-align: right; }
+.mech-learning .mech-weighted-rows button[aria-pressed=true] > span:first-child { text-decoration: underline; text-underline-offset: 4px; }
+.mech-learning .mech-weighted-bar { display: flex; height: 8px; background: #e6eaf7; }
+.mech-learning .mech-weighted-bar i { display: block; height: 100%; background: currentColor; }
+.mech-learning .mech-weighted-bar i:nth-child(2) { opacity: .6; }
+.mech-learning .mech-weighted-bar i:nth-child(3) { opacity: .3; }
+.mech-learning .mech-policy { border-left: 1px solid var(--mech-faint); padding-left: 14px; margin-top: 18px; font: 15px/1.5 var(--serif); }
+.mech-learning .mech-policy ~ .mech-value { margin-top: 14px; }
+.mech-learning .mech-pixel-pair { display: grid; grid-template-columns: minmax(0,1fr) 22px minmax(0,1fr); align-items: center; gap: 12px; }
+.mech-learning .mech-pixel-pair figure { display: flex; align-items: center; flex-direction: column; text-align: center; }
+.mech-learning .mech-pixel-pair svg { width: 100%; max-width: 120px; max-height: 120px; }
+.mech-learning .mech-arrow { font: 22px/1 var(--sans); color: var(--mech-faint); }
+.mech-learning .mech-pattern-rows { display: grid; gap: 10px; }
+.mech-learning .mech-pattern-rows > div { display: grid; grid-template-columns: 30px minmax(0,1fr) 50px; gap: 12px; align-items: center; min-height: 32px; font: 12px/1.3 var(--sans); }
+.mech-learning .mech-pattern-rows svg { width: 30px; height: 30px; }
+.mech-learning .mech-pattern-rows strong { text-align: right; font: 11px/1.3 var(--mono); }
+.mech-learning .mech-pattern-rows small { display: block; color: var(--muted); margin-top: 3px; font: 11px/1.3 var(--sans); }
+.mech-learning .mech-pattern-rows .mech-current > span { text-decoration: underline; text-underline-offset: 4px; }
+.mech-learning .mech-pattern-rows .mech-current small { text-decoration: none; }
+.mech-learning .mech-target { display: flex; align-items: center; gap: 16px; margin-top: 18px; font: 12px/1.5 var(--sans); }
+.mech-learning .mech-target svg { width: 64px; height: 64px; }
+.mech-learning .mech-target strong { display: block; font: 11px/1.5 var(--mono); margin-top: 4px; }
+.mech-learning .mech-high-resolution { text-align: center; }
+.mech-learning .mech-high-resolution svg { display: block; margin: auto; width: 180px; max-height: 180px; }
+@media(max-width:700px) {
+  .mech-learning .mech-flow { grid-template-columns: 1fr; gap: 24px; }
+  .mech-learning .mech-flow > figure > svg { width: 100%; max-height: 178px; }
+  .mech-learning .mech-feature-map { max-width: 290px; }
+  .mech-learning .mech-feature-map > svg { max-height: 228px !important; }
+  .mech-learning .mech-value { font-size: 21px; margin-bottom: 12px; }
+  .mech-learning .mech-equation { font-size: 11px; }
+  .mech-learning .mech-feature-lines > div { grid-template-columns: 62px minmax(60px,1fr) 74px; gap: 8px; }
+  .mech-learning .mech-pixel-pair svg { max-width: 96px; max-height: 96px; }
+  .mech-learning .mech-pattern-rows:has(> :nth-child(5)) { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+  .mech-learning .mech-pattern-rows:has(> :nth-child(5)) > div { grid-template-columns: 24px minmax(0,1fr); gap: 8px; }
+  .mech-learning .mech-pattern-rows:has(> :nth-child(5)) svg { width: 24px; height: 24px; }
+  .mech-learning .mech-pattern-rows:has(> :nth-child(5)) strong { grid-column: 2; text-align: left; margin-top: -5px; }
+  .mech-learning .mech-high-resolution svg { width: 132px; max-height: 132px; }
+}
+
+.mech-learning .mech-known-pixels { text-align: center; }
+.mech-learning .mech-known-pixels > svg { width: 144px; height: 144px; margin: auto; }
+.mech-learning .mech-repair-inference { display: grid; grid-template-columns: minmax(0,1fr) 108px; gap: 24px; align-items: center; }
+.mech-learning .mech-repair-inference > figure { text-align: center; }
+.mech-learning .mech-repair-inference > figure > svg { width: 108px; height: 108px; }
+.mech-learning .mech-noise-evidence { display: grid; grid-template-columns: 108px minmax(0,1fr); gap: 24px; align-items: center; }
+.mech-learning .mech-noise-evidence > figure { text-align: center; }
+.mech-learning .mech-noise-evidence > figure > svg { width: 108px; height: 108px; }
+@media(max-width:700px) {
+  .mech-learning .mech-known-pixels > svg { width: 96px; height: 96px; }
+  .mech-learning .mech-repair-inference { grid-template-columns: minmax(0,1fr) 88px; gap: 16px; }
+  .mech-learning .mech-repair-inference > figure > svg { width: 88px; height: 88px; }
+  .mech-learning .mech-repair-inference .mech-pattern-rows > div { grid-template-columns: 24px minmax(0,1fr) 43px; gap: 6px; font-size: 11px; }
+  .mech-learning .mech-repair-inference .mech-pattern-rows svg { width: 24px; height: 24px; }
+  .mech-learning .mech-repair-inference.mech-many-patterns { grid-template-columns: 1fr; }
+  .mech-learning .mech-repair-inference.mech-many-patterns > figure { display: flex; align-items: center; gap: 14px; justify-content: center; }
+  .mech-learning .mech-noise-evidence { grid-template-columns: 96px minmax(0,1fr); gap: 18px; }
+  .mech-learning .mech-noise-evidence > figure > svg { width: 96px; height: 96px; }
+  .mech-learning .mech-noise-evidence .mech-pattern-rows > div { grid-template-columns: 24px minmax(0,1fr) 42px; gap: 7px; font-size: 11px; }
+  .mech-learning .mech-noise-evidence .mech-pattern-rows svg { width: 24px; height: 24px; }
+}
+.mech-learning .mech-group-list:has(> :nth-child(5)) { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px 10px; }
+.mech-learning .mech-group-list:has(> :nth-child(5)) > div { grid-template-columns: 16px minmax(0,1fr); gap: 5px; }
