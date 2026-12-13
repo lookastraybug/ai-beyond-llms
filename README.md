@@ -1,6 +1,6 @@
 # Everyday AI
 
-Source: [lookastraybug/ai-beyond-llms](https://github.com/lookastraybug/ai-beyond-llms) (private). Preview runs locally.
+Source: [lookastraybug/ai-beyond-llms](https://github.com/lookastraybug/ai-beyond-llms) Preview runs locally.
 
 ## Question
 
